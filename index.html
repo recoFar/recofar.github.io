@@ -11,21 +11,124 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<div class="page-bg" id="pageBg" aria-hidden="true"></div>
+
+<!-- ===== 左侧固定侧栏 ===== -->
+<aside class="sidebar">
+  <div class="side-top"><a class="side-brand" href="#home"><span class="brand-seal">Reco</span><span>个人导航</span></a></div>
+  <div class="side-profile">
+  <div class="side-cover" id="sideCover">
+    <label class="cover-upload" for="coverInput" title="上传背景图" aria-label="上传背景图">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    </label>
+    <input type="file" id="coverInput" accept="image/*" hidden>
+  </div>
+  <div class="side-avatar-row">
+    <div class="side-avatar">
+      <div class="avatar-inner">
+        <span class="avatar-fallback js-avatar-fallback" aria-hidden="true">J</span>
+        <img class="js-avatar" alt="JinTong 的头像" hidden>
+      </div>
+      <label class="avatar-upload" for="avatarInput" title="上传自己的头像" aria-label="上传头像">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      </label>
+      <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
+    <h2 class="side-name">JinTong</h2>
+    <p class="side-bio">专注 AI 应用开发 · 持续学习中</p>
+  </div>
+  </div>
+
+  <div class="side-stats" aria-label="站点统计（点击跳转）">
+    <a href="#notes" title="跳转到笔记列表">
+      <span class="stat-label"><svg class="stat-ico stat-ico--article" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h6z"/></svg>文章</span>
+      <strong id="sideStatNotes">0</strong>
+    </a>
+    <a href="#notes" data-scroll="noteTags" data-scroll-view="notes" title="跳转到标签筛选">
+      <span class="stat-label"><svg class="stat-ico stat-ico--tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V3h10z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>标签</span>
+      <strong id="sideStatTags">0</strong>
+    </a>
+    <a href="#projects" title="跳转到项目列表">
+      <span class="stat-label"><svg class="stat-ico stat-ico--project" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h4"/></svg>项目</span>
+      <strong id="sideStatProjects">0</strong>
+    </a>
+  </div>
+
+  <nav class="nav-links" aria-label="侧栏导航">
+    <a href="#home" data-view="home"><span class="nav-emoji" aria-hidden="true">🏠</span>首页</a>
+    <a href="#notes" data-view="notes"><span class="nav-emoji" aria-hidden="true">📝</span>笔记</a>
+    <a href="#projects" data-view="projects"><span class="nav-emoji" aria-hidden="true">🗂️</span>项目</a>
+    <a href="#home" data-scroll="contact"><span class="nav-emoji" aria-hidden="true">🔗</span>链接与联系</a>
+    <a href="#about" data-view="about"><span class="nav-emoji" aria-hidden="true">💡</span>关于</a>
+  </nav>
+
+  <section class="side-block" aria-label="推荐文章">
+    <h3 class="side-block-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>推荐文章
+      <a class="side-block-more" href="#notes">MORE</a>
+    </h3>
+    <div class="rec-list" id="sideRecommend"></div>
+  </section>
+
+  <div class="side-foot">
+    <p class="side-foot-note">头像、横幅、整页背景均可自定义；横幅与整页背景支持 GIF / WebP 动图，保存在本机浏览器。</p>
+    <label class="side-bg-btn" for="pageBgInput" title="上传整页背景图">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+      上传页面背景
+    </label>
+    <input type="file" id="pageBgInput" accept="image/*" hidden>
+    <button class="avatar-reset js-avatar-reset" type="button" hidden>恢复默认头像</button>
+    <button class="avatar-reset js-cover-reset" type="button" hidden>恢复默认横幅</button>
+    <button class="avatar-reset js-bg-reset" type="button" hidden>恢复默认页面背景</button>
+  </div>
+</aside>
+<div class="sidebar-divider" aria-hidden="true">
+  <button class="side-toggle" type="button" title="收起侧栏" aria-label="收起侧栏"><span aria-hidden="true"></span></button>
+</div>
 
 <header class="site-nav">
   <div class="nav-inner">
-    <a class="brand" href="#home"><span class="brand-seal">J</span><span>JinTong</span></a>
     <nav class="nav-links" aria-label="主导航">
-      <a href="#home" data-view="home">首页</a>
-      <a href="#notes" data-view="notes">笔记</a>
-      <a href="#projects" data-view="projects">项目</a>
-      <a href="#about" data-view="about">关于</a>
+      <a href="#home" data-view="home"><span class="pill-dot"></span>首页</a>
+      <a href="#notes" data-view="notes"><span class="pill-dot"></span>笔记</a>
+      <a href="#projects" data-view="projects"><span class="pill-dot"></span>项目</a>
+      <a href="#about" data-view="about"><span class="pill-dot"></span>关于</a>
     </nav>
     <div class="nav-actions">
-      <button class="icon-btn" id="themeToggle" type="button" aria-label="切换深色模式" title="切换深浅色">
-        <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"/></svg>
-        <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none"><path d="M20.5 14.2A8.2 8.2 0 0 1 9.8 3.5a8.2 8.2 0 1 0 10.7 10.7Z"/></svg>
+      <button class="icon-btn js-search-open" type="button" aria-label="搜索" title="搜索文章与项目">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       </button>
+      <div class="contact-dropdown" id="contactDropdown">
+        <button class="icon-btn" type="button" aria-label="联系方式" title="悬停查看联系方式" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+        </button>
+        <div class="contact-menu" role="menu" aria-label="联系方式">
+          <p class="contact-menu-title">联系方式 <small>CONTACT</small></p>
+          <!-- TODO: 替换为你的真实 QQ 号 -->
+          <ul class="contact-menu-list">
+            <li class="contact-menu-item">
+              <span class="contact-mark" aria-hidden="true">Q</span>
+              <div class="contact-info"><strong>QQ</strong><span>你的QQ号</span></div>
+              <button class="copy-btn" type="button" data-copy="你的QQ号">复制</button>
+            </li>
+            <!-- TODO: 替换为你的真实微信号 -->
+            <li class="contact-menu-item">
+              <span class="contact-mark" aria-hidden="true">微</span>
+              <div class="contact-info"><strong>微信</strong><span>你的微信号</span></div>
+              <button class="copy-btn" type="button" data-copy="你的微信号">复制</button>
+            </li>
+            <!-- TODO: 替换为你的真实邮箱地址 -->
+            <li class="contact-menu-item">
+              <span class="contact-mark" aria-hidden="true">@</span>
+              <div class="contact-info"><strong>邮箱</strong><a href="mailto:yourname@example.com">yourname@example.com</a></div>
+              <button class="copy-btn" type="button" data-copy="yourname@example.com">复制</button>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <!-- 头部不再显示深浅色切换图标；右侧悬浮工具栏仍可切换。
+           保留隐藏占位以兼容原 js/app.js 中的 #themeToggle / #iconSun / #iconMoon 引用 -->
+      <span id="themeToggle" hidden aria-hidden="true"><svg id="iconSun" hidden></svg><svg id="iconMoon" hidden></svg></span>
       <a class="icon-btn" href="https://github.com/recoFar" target="_blank" rel="noopener" aria-label="GitHub 主页" title="GitHub">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2 0-.3-.5-1.5.2-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.4 4.3 18.4 4.6 18.4 4.6c.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3Z"/></svg>
       </a>
@@ -35,43 +138,152 @@
 
 <p class="data-banner" id="dataBanner" role="alert"></p>
 
+<!-- ===== 顶部波浪 Banner（参考图 3） ===== -->
+<section class="wave-banner" id="waveBanner" aria-label="站点横幅">
+  <div class="wave-banner-inner">
+    <p class="wave-eyebrow">Personal Space · Notes &amp; Links</p>
+    <h1>相信记录的力量</h1>
+    <p class="wave-typer" aria-live="polite" aria-label="流水，比的是滔滔不绝！">
+      <span class="wave-typer-text" id="waveTyperText"></span><span class="wave-typer-caret" aria-hidden="true"></span>
+    </p>
+  </div>
+  <button class="wave-down" type="button" data-scroll="homeNotes" aria-label="向下浏览">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  <svg class="wave-svg" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true">
+    <g class="wave-layer wave-layer--back">
+      <path d="M0,24 C120,8 240,8 360,24 C480,40 600,40 720,24 C840,8 960,8 1080,24 C1200,40 1320,40 1440,24 C1560,8 1680,8 1800,24 C1920,40 2040,40 2160,24 C2280,8 2400,8 2520,24 C2640,40 2760,40 2880,24 L2880,60 L0,60 Z"/>
+    </g>
+    <g class="wave-layer wave-layer--mid">
+      <path d="M0,20 C120,36 240,36 360,20 C480,4 600,4 720,20 C840,36 960,36 1080,20 C1200,4 1320,4 1440,20 C1560,36 1680,36 1800,20 C1920,4 2040,4 2160,20 C2280,36 2400,36 2520,20 C2640,4 2760,4 2880,20 L2880,60 L0,60 Z"/>
+    </g>
+    <g class="wave-layer wave-layer--front">
+      <path d="M0,30 C120,20 240,20 360,30 C480,40 600,40 720,30 C840,20 960,20 1080,30 C1200,40 1320,40 1440,30 C1560,20 1680,20 1800,30 C1920,40 2040,40 2160,30 C2280,20 2400,20 2520,30 C2640,40 2760,40 2880,30 L2880,60 L0,60 Z"/>
+    </g>
+  </svg>
+</section>
+
 <main>
   <!-- ===== 视图：首页 ===== -->
   <section class="view" id="view-home">
     <div class="wrap">
       <div class="hero">
-        <p class="tagline">这里记录学习笔记、项目实践与一些思考，持续更新中。</p>
-        <div class="hero-meta">
-          <span><strong id="statNotes">0</strong> 篇笔记</span>
-          <span class="dot">·</span>
-          <span><strong id="statProjects">0</strong> 个项目</span>
-          <span class="dot">·</span>
-          <span>更新于 2026-10</span>
-        </div>
-        <div class="hero-cta">
-          <a class="btn primary" href="#notes">浏览笔记</a>
-          <a class="btn ghost" href="#projects">查看项目</a>
-          <a class="btn ghost" href="https://github.com/recoFar" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2 0-.3-.5-1.5.2-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.4 4.3 18.4 4.6 18.4 4.6c.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3Z"/></svg>
-            GitHub 主页
-          </a>
+        <div class="hero-main">
+          <div class="hero-meta">
+            <span><strong id="statNotes">0</strong> 篇笔记</span>
+            <span class="dot">·</span>
+            <span><strong id="statProjects">0</strong> 个项目</span>
+            <span class="dot">·</span>
+            <span>更新于 2026-10</span>
+          </div>
+          <div class="search-home">
+            <div class="search-home-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>搜索
+            </div>
+            <div class="search-field">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input class="js-search-input" type="search" placeholder="搜索文章关键词、标签或项目" autocomplete="off" aria-label="搜索文章和项目">
+              <button class="search-clear js-search-clear" type="button" aria-label="清空搜索" hidden>✕</button>
+            </div>
+            <div class="search-results js-search-results" hidden></div>
+          </div>
+          <div class="hero-cta">
+            <a class="btn primary" href="#notes">浏览笔记</a>
+            <a class="btn ghost" href="#projects">查看项目</a>
+            <a class="btn ghost" href="#home" data-scroll="contact">联系与链接</a>
+            <a class="btn ghost" href="https://github.com/recoFar" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2 0-.3-.5-1.5.2-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.4 4.3 18.4 4.6 18.4 4.6c.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3Z"/></svg>
+              GitHub 主页
+            </a>
+          </div>
         </div>
       </div>
 
-      <div class="sec">
+      <div class="sec" id="homeNotesSection">
+        <p class="sec-kicker">Latest Writing</p>
         <div class="sec-head">
-          <h2>最新笔记</h2>
-          <a class="more" href="#notes">查看全部</a>
+          <h2><svg class="sec-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="6" height="6" rx="1.2"/><rect x="9" y="1" width="6" height="6" rx="1.2"/><rect x="1" y="9" width="6" height="6" rx="1.2"/><rect x="9" y="9" width="6" height="6" rx="1.2"/></svg>最新</h2>
+          <a class="more" href="#notes"><svg class="more-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 3 5 5-5 5M9 3l5 5-5 5"/></svg>MORE</a>
         </div>
         <div class="card-grid" id="homeNotes"><p class="loading-hint">正在加载笔记…</p></div>
       </div>
 
-      <div class="sec">
+      <div class="sec" id="homeProjectsSection">
+        <p class="sec-kicker">Selected Work</p>
         <div class="sec-head">
-          <h2>精选项目</h2>
-          <a class="more" href="#projects">查看全部</a>
+          <h2><svg class="sec-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="6" height="6" rx="1.2"/><rect x="9" y="1" width="6" height="6" rx="1.2"/><rect x="1" y="9" width="6" height="6" rx="1.2"/><rect x="9" y="9" width="6" height="6" rx="1.2"/></svg>项目</h2>
+          <a class="more" href="#projects"><svg class="more-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 3 5 5-5 5M9 3l5 5-5 5"/></svg>MORE</a>
         </div>
         <div class="card-grid" id="homeProjects"><p class="loading-hint">正在加载项目…</p></div>
+      </div>
+
+      <!-- ===== 链接与联系 ===== -->
+      <div class="sec" id="contact">
+        <p class="sec-kicker">Contact &amp; Elsewhere</p>
+        <div class="sec-head">
+          <h2><svg class="sec-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="6" height="6" rx="1.2"/><rect x="9" y="1" width="6" height="6" rx="1.2"/><rect x="1" y="9" width="6" height="6" rx="1.2"/><rect x="9" y="9" width="6" height="6" rx="1.2"/></svg>链接与联系</h2>
+          <a class="more" href="#about"><svg class="more-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 3 5 5-5 5M9 3l5 5-5 5"/></svg>MORE</a>
+        </div>
+        <div class="contact-grid">
+          <!-- 联系方式：QQ / 微信 / 邮箱（替换下面的占位值即可） -->
+          <div class="contact-panel">
+            <h3>联系我</h3>
+            <p class="contact-intro">技术交流、合作或单纯打招呼，欢迎随时联系。</p>
+            <ul class="contact-list">
+              <!-- TODO: 替换为你的真实 QQ 号；也可在按钮处换成 https://qm.qq.com/q/... 一键加好友 -->
+              <li class="contact-item">
+                <span class="contact-mark" aria-hidden="true">Q</span>
+                <div class="contact-info"><strong>QQ</strong><span>你的QQ号</span></div>
+                <button class="copy-btn" type="button" data-copy="你的QQ号">复制</button>
+              </li>
+              <!-- TODO: 替换为你的真实微信号；公众号/视频号链接见右侧卡片 -->
+              <li class="contact-item">
+                <span class="contact-mark" aria-hidden="true">微</span>
+                <div class="contact-info"><strong>微信</strong><span>你的微信号</span></div>
+                <button class="copy-btn" type="button" data-copy="你的微信号">复制</button>
+              </li>
+              <!-- TODO: 替换为你的真实邮箱地址 -->
+              <li class="contact-item">
+                <span class="contact-mark" aria-hidden="true">@</span>
+                <div class="contact-info"><strong>邮箱</strong><a href="mailto:yourname@example.com">yourname@example.com</a></div>
+                <button class="copy-btn" type="button" data-copy="yourname@example.com">复制</button>
+              </li>
+            </ul>
+            <p class="contact-foot">点击「复制」即可一键复制账号或邮箱，右上角信封也可快速查看。</p>
+          </div>
+
+          <!-- 其他平台：博客园 / 微信公众号 / 视频号 / 其他博客，按需增删卡片 -->
+          <div class="links-panel">
+            <h3>在其他平台找到我</h3>
+            <p class="contact-intro">部分文章也会同步发布在这些平台，点开即可查看主页或最新文章。</p>
+            <div class="link-grid">
+              <!-- TODO: 替换为你的博客园主页地址 -->
+              <a class="link-card" href="https://www.cnblogs.com/your-name/" target="_blank" rel="noopener">
+                <span class="link-mark" aria-hidden="true">博</span>
+                <div class="link-text"><strong>博客园</strong><span>技术文章与学习笔记</span></div>
+                <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+              </a>
+              <!-- TODO: 替换为你的微信公众号主页/文章链接；没有公众号可删掉此卡片 -->
+              <a class="link-card" href="#home" target="_blank" rel="noopener">
+                <span class="link-mark" aria-hidden="true">公</span>
+                <div class="link-text"><strong>微信公众号</strong><span>随笔与长文同步</span></div>
+                <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+              </a>
+              <!-- TODO: 替换为你的微信视频号 / 其他微信主页链接；没有可删掉 -->
+              <a class="link-card" href="#home" target="_blank" rel="noopener">
+                <span class="link-mark" aria-hidden="true">视</span>
+                <div class="link-text"><strong>微信视频号</strong><span>短视频与分享</span></div>
+                <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+              </a>
+              <!-- TODO: 替换为你的 CSDN / 知乎 / 掘金 / 其他个人博客地址，或直接复制卡片扩展 -->
+              <a class="link-card" href="https://www.csdn.net/" target="_blank" rel="noopener">
+                <span class="link-mark" aria-hidden="true">C</span>
+                <div class="link-text"><strong>其他博客</strong><span>CSDN / 知乎 / 个人站点</span></div>
+                <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+              </a>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -80,10 +292,19 @@
   <section class="view" id="view-notes">
     <div class="wrap">
       <div class="page-head">
-        <h1>笔记</h1>
-        <p>学习过程中的记录与沉淀。当前共 <strong id="notesCount">0</strong> 篇。</p>
-        <div class="tagbar" id="noteTags"></div>
+        <div class="page-head-main">
+          <h1>笔记</h1>
+          <p>学习过程中的记录与沉淀。当前共 <strong id="notesCount">0</strong> 篇。</p>
+        </div>
+        <aside class="notes-cloud" aria-label="标签云">
+          <h2 class="notes-cloud-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V3h10z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+            标签 <small>TAGS</small>
+          </h2>
+          <div class="notes-cloud-body" id="notesCloud"></div>
+        </aside>
       </div>
+      <div class="tagbar" id="noteTags"></div>
       <div class="card-grid" id="notesGrid"><p class="loading-hint">正在加载笔记…</p></div>
       <p class="tag-filter-empty" id="notesEmpty" style="display:none">没有匹配该标签的笔记。</p>
     </div>
@@ -116,14 +337,28 @@
           </div>
         </div>
         <aside class="idcard">
-          <span class="seal" aria-hidden="true">J</span>
+          <div class="idcard-avatar">
+            <span class="seal js-avatar-fallback" aria-hidden="true">J</span>
+            <img class="js-avatar" alt="JinTong 的头像" hidden>
+          </div>
           <h3>JinTong</h3>
           <p>专注 AI 应用开发 · 持续学习中</p>
           <a class="btn primary" href="https://github.com/recoFar" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2 0-.3-.5-1.5.2-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.4 4.3 18.4 4.6 18.4 4.6c.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3Z"/></svg>
             GitHub: recoFar
           </a>
-          <p class="idcard-note">欢迎通过 GitHub 联系我，交流技术与想法。</p>
+          <!-- 新增：名片中的联系方式与平台入口 -->
+          <div class="idcard-contact">
+            <span>QQ：<b>你的QQ号</b></span>
+            <span>微信：<b>你的微信号</b></span>
+            <span>邮箱：<a href="mailto:yourname@example.com">yourname@example.com</a></span>
+            <div class="idcard-links">
+              <a href="https://www.cnblogs.com/your-name/" target="_blank" rel="noopener">博客园</a>
+              <a href="https://github.com/recoFar" target="_blank" rel="noopener">GitHub</a>
+              <a href="#home" data-scroll="contact">更多链接</a>
+            </div>
+          </div>
+          <p class="idcard-note">欢迎通过 GitHub、QQ 或邮箱联系我，交流技术与想法。</p>
         </aside>
       </div>
     </div>
@@ -145,11 +380,56 @@
       <a href="#notes">笔记</a>
       <a href="#projects">项目</a>
       <a href="#about">关于</a>
+      <a href="#home" data-scroll="contact">联系</a>
       <a href="https://github.com/recoFar" target="_blank" rel="noopener">GitHub</a>
     </div>
     <p class="foot-note">© 2026 JinTong</p>
   </div>
 </footer>
+
+<!-- 顶栏搜索弹层 -->
+<div class="search-popover js-search-popover" hidden>
+  <div class="search-panel">
+    <div class="search-panel-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>搜索 <small>SEARCH</small>
+    </div>
+    <div class="search-field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input class="js-search-input" type="search" placeholder="搜索文章关键词、标签或项目" autocomplete="off" aria-label="搜索文章和项目">
+      <button class="search-clear js-search-clear" type="button" aria-label="清空搜索" hidden>✕</button>
+    </div>
+    <div class="search-results js-search-results" hidden></div>
+  </div>
+</div>
+
+<!-- 天气效果层与右侧悬浮工具栏 -->
+<canvas class="weather-canvas" id="weatherCanvas" aria-hidden="true"></canvas>
+<div class="sun-effect" id="sunEffect" aria-hidden="true"><div class="sun-rays"></div><div class="sun-glow"></div></div>
+<div class="float-dock" id="floatDock">
+  <div class="dock-panel" id="dockPanel" role="group" aria-label="页面样式设置">
+    <button class="dock-tool" type="button" data-dock="theme" title="切换深浅色" aria-label="切换深浅色">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.2 8.2 0 0 1 9.8 3.5a8.2 8.2 0 1 0 10.7 10.7Z"/></svg>
+    </button>
+    <button class="dock-tool" type="button" data-dock="snow" title="下雪" aria-label="下雪">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M4.93 4.93l14.14 14.14M2 12h20M4.93 19.07 19.07 4.93"/><path d="m9 5 3 2 3-2M9 19l3-2 3 2"/></svg>
+    </button>
+    <button class="dock-tool" type="button" data-dock="rain" title="下雨" aria-label="下雨">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14a4 4 0 0 1 .9-7.9A5.5 5.5 0 0 1 17.6 7 3.5 3.5 0 0 1 18 14"/><path d="m8 17-1 3M13 17l-1 3M18 17l-1 3"/></svg>
+    </button>
+    <button class="dock-tool" type="button" data-dock="sun" title="出太阳" aria-label="出太阳">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 1.5v2.6M12 19.9v2.6M1.5 12h2.6M19.9 12h2.6M4.6 4.6l1.9 1.9M17.5 17.5l1.9 1.9M19.4 4.6l-1.9 1.9M6.5 17.5l-1.9 1.9M7.6 2.2l1 2.4M15.4 19.4l1 2.4M2.2 7.6l2.4 1M19.4 15.4l2.4 1"/></svg>
+    </button>
+  </div>
+  <button class="dock-btn dock-top" id="dockBackTop" type="button" title="回到顶部" aria-label="回到顶部">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c3.2 2.2 5 5.6 5 9.2V16l-5 3-5-3v-4.8C7 7.6 8.8 4.2 12 2Z"/><circle cx="12" cy="10" r="1.8"/><path d="M7 14 4.5 16.5 6 19l2.5-1.5M17 14l2.5 2.5L18 19l-2.5-1.5M12 19v3"/></svg>
+  </button>
+  <button class="dock-btn" id="dockHome" type="button" title="回到首页" aria-label="回到首页">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+  </button>
+  <button class="dock-btn dock-settings" id="dockSettings" type="button" title="页面样式" aria-label="页面样式设置" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+  </button>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/lib/marked.umd.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js'"></script>
 <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/highlight.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js'"></script>
