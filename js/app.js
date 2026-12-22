@@ -218,6 +218,44 @@ loadData();
     toastTimer = setTimeout(() => toast.classList.remove("show"), 2000);
   }
 
+  /* 管理模式：仅 ?admin=1 时显示上传入口；普通访客只读取站点 assets 素材 */
+  const ADMIN = (function(){
+    try { return new URLSearchParams(location.search).get("admin") === "1"; }
+    catch(e){ return /[?&]admin=1(?:&|$)/.test(location.search); }
+  })();
+  if (ADMIN) document.body.classList.add("admin-mode");
+  const SITE_ASSETS = (window.SITE_ASSETS && typeof window.SITE_ASSETS === "object") ? window.SITE_ASSETS : {};
+
+  function readLocal(key){
+    try { return localStorage.getItem(key); } catch(e){ return null; }
+  }
+  /* 预加载校验：站点素材文件不存在时静默回退到默认样式，避免破图 */
+  function loadImageOk(src){
+    return new Promise(resolve => {
+      if (!src){ resolve(false); return; }
+      const im = new Image();
+      im.onload = () => resolve(true);
+      im.onerror = () => resolve(false);
+      im.src = src;
+    });
+  }
+  /* 取图优先级：管理模式下的本机上传（预览） > 站点 assets 素材 > 空（默认样式） */
+  function resolveSource(key, siteSrc){
+    if (ADMIN){
+      const local = readLocal(key);
+      if (local) return Promise.resolve(local);
+    }
+    return loadImageOk(siteSrc).then(ok => ok ? siteSrc : null);
+  }
+  function syncResetButtons(){
+    const set = (sel, key) => document.querySelectorAll(sel).forEach(el => {
+      el.hidden = !(ADMIN && !!readLocal(key));
+    });
+    set(".js-avatar-reset", AVATAR_KEY);
+    set(".js-cover-reset", COVER_KEY);
+    set(".js-bg-reset", BG_KEY);
+  }
+
   /* 通用：按目标宽高比居中裁剪并压缩为 JPEG dataURL */
   function cropImage(file, outW, outH){
     return new Promise((resolve, reject) => {
@@ -267,119 +305,202 @@ loadData();
     catch(e){ throw new Error("本地存储空间不足，请换一张更小的图片或动图（建议 3MB 以内）"); }
   }
 
-  /* --- 圆形头像：居中裁剪压缩后同步显示，保存在本机浏览器 --- */
-  function applyAvatar(dataUrl){
+  /* --- 圆形头像：优先站点素材，管理模式下可本机上传预览 --- */
+  function applyAvatar(src){
     document.querySelectorAll(".js-avatar").forEach(img => {
-      if (dataUrl){ img.src = dataUrl; img.hidden = false; }
-      else { img.removeAttribute("src"); img.hidden = true; }
+      if (src){
+        img.onload = () => {
+          img.hidden = false;
+          document.querySelectorAll(".js-avatar-fallback").forEach(el => { el.hidden = true; });
+        };
+        img.onerror = () => {
+          img.hidden = true; img.removeAttribute("src");
+          document.querySelectorAll(".js-avatar-fallback").forEach(el => { el.hidden = false; });
+        };
+        if (img.getAttribute("src") !== src) img.src = src;
+        img.hidden = false;
+      } else {
+        img.onload = null; img.onerror = null;
+        img.removeAttribute("src"); img.hidden = true;
+      }
     });
-    document.querySelectorAll(".js-avatar-fallback").forEach(el => { el.hidden = !!dataUrl; });
-    document.querySelectorAll(".js-avatar-reset").forEach(el => { el.hidden = !dataUrl; });
+    document.querySelectorAll(".js-avatar-fallback").forEach(el => { el.hidden = !!src; });
   }
-  function loadAvatar(){
-    try { applyAvatar(localStorage.getItem(AVATAR_KEY)); }
-    catch(e) { applyAvatar(null); }
+  function refreshAvatar(){
+    syncResetButtons();
+    resolveSource(AVATAR_KEY, SITE_ASSETS.avatar).then(applyAvatar);
   }
   const avatarInput = document.getElementById("avatarInput");
   if (avatarInput){
     avatarInput.addEventListener("change", async (e) => {
       try {
+        if (!ADMIN) return;
         const file = e.target.files && e.target.files[0];
         if (file && file.type === "image/gif"){ showToast("头像仅支持静态图片，请用 JPG / PNG / WebP"); return; }
         const data = await cropImage(file, 320, 320);
         storeImage(AVATAR_KEY, data);
         applyAvatar(data);
-        showToast("头像已更新（当前保存在本机浏览器）");
+        syncResetButtons();
+        showToast("头像已在本机预览，导出素材并推送后访客可见");
       } catch(err) { showToast(err.message); }
       finally { avatarInput.value = ""; }
     });
   }
-  loadAvatar();
+  refreshAvatar();
 
-  /* --- 头像后面的横幅背景图：居中裁剪，保存在本机浏览器 --- */
+  /* --- 头像后面的横幅背景图：优先站点素材，管理模式下可本机上传预览 --- */
   const coverEl = document.getElementById("sideCover");
-  function applyCover(dataUrl){
+  function applyCover(src){
     if (!coverEl) return;
-    if (dataUrl){
-      coverEl.style.backgroundImage = 'url("' + dataUrl + '")';
+    if (src){
+      coverEl.style.backgroundImage = 'url("' + src + '")';
       coverEl.classList.add("has-custom");
     } else {
       coverEl.style.backgroundImage = "";
       coverEl.classList.remove("has-custom");
     }
-    document.querySelectorAll(".js-cover-reset").forEach(el => { el.hidden = !dataUrl; });
   }
-  function loadCover(){
-    try { applyCover(localStorage.getItem(COVER_KEY)); }
-    catch(e) { applyCover(null); }
+  function refreshCover(){
+    syncResetButtons();
+    resolveSource(COVER_KEY, SITE_ASSETS.cover).then(applyCover);
   }
   const coverInput = document.getElementById("coverInput");
   if (coverInput){
     coverInput.addEventListener("change", async (e) => {
       try {
+        if (!ADMIN) return;
         const file = e.target.files && e.target.files[0];
         const data = await prepareBackground(file, 708, 264);
         storeImage(COVER_KEY, data);
         applyCover(data);
-        showToast(isAnimatedImage(file) ? "动态横幅已更新（GIF 动画保留）" : "横幅已更新（当前保存在本机浏览器）");
+        syncResetButtons();
+        showToast(isAnimatedImage(file) ? "动态横幅已在本机预览（GIF 动画保留），导出推送后访客可见" : "横幅已在本机预览，导出素材并推送后访客可见");
       } catch(err) { showToast(err.message); }
       finally { coverInput.value = ""; }
     });
   }
-  loadCover();
+  refreshCover();
 
-  /* --- 整页背景图：居中裁剪，带纸色蒙层，保存在本机浏览器 --- */
+  /* --- 整页背景图：优先站点素材，管理模式下可本机上传预览（顶栏/波浪 Banner 共用） --- */
   const pageBgEl = document.getElementById("pageBg");
   const waveBannerEl = document.getElementById("waveBanner");
-  function applyBg(dataUrl){
-    if (pageBgEl){
-      if (dataUrl){
-        pageBgEl.style.backgroundImage = 'url("' + dataUrl + '")';
-        pageBgEl.classList.add("has-custom");
+  function applyBg(src){
+    const targets = [pageBgEl, waveBannerEl, document.querySelector(".site-nav")];
+    targets.forEach(el => {
+      if (!el) return;
+      if (src){
+        el.style.backgroundImage = 'url("' + src + '")';
+        el.classList.add("has-custom");
       } else {
-        pageBgEl.style.backgroundImage = "";
-        pageBgEl.classList.remove("has-custom");
+        el.style.backgroundImage = "";
+        el.classList.remove("has-custom");
       }
-    }
-    if (waveBannerEl){
-      if (dataUrl){
-        waveBannerEl.style.backgroundImage = 'url("' + dataUrl + '")';
-        waveBannerEl.classList.add("has-custom");
-      } else {
-        waveBannerEl.style.backgroundImage = "";
-        waveBannerEl.classList.remove("has-custom");
-      }
-    }
-    const headerEl = document.querySelector(".site-nav");
-    if (headerEl){
-      if (dataUrl){
-        headerEl.style.backgroundImage = 'url("' + dataUrl + '")';
-        headerEl.classList.add("has-custom");
-      } else {
-        headerEl.style.backgroundImage = "";
-        headerEl.classList.remove("has-custom");
-      }
-    }
-    document.querySelectorAll(".js-bg-reset").forEach(el => { el.hidden = !dataUrl; });
+    });
   }
-  function loadBg(){
-    try { applyBg(localStorage.getItem(BG_KEY)); }
-    catch(e) { applyBg(null); }
+  function refreshBg(){
+    syncResetButtons();
+    resolveSource(BG_KEY, SITE_ASSETS.bg).then(applyBg);
   }
   const pageBgInput = document.getElementById("pageBgInput");
   if (pageBgInput){
     pageBgInput.addEventListener("change", async (e) => {
       try {
+        if (!ADMIN) return;
         const file = e.target.files && e.target.files[0];
         const data = await prepareBackground(file, 1600, 900);
         storeImage(BG_KEY, data);
         applyBg(data);
-        showToast(isAnimatedImage(file) ? "动态页面背景已更新（GIF 动画保留）" : "页面背景已更新（当前保存在本机浏览器）");
+        syncResetButtons();
+        showToast(isAnimatedImage(file) ? "动态页面背景已在本机预览（GIF 动画保留），导出推送后访客可见" : "页面背景已在本机预览，导出素材并推送后访客可见");
       } catch(err) { showToast(err.message); }
       finally { pageBgInput.value = ""; }
     });
   }
-  loadBg();
+  refreshBg();
+
+  /* --- 导出素材：把本机预览的上传图片写成 assets/ 下的文件并重写 site-config.js --- */
+  function dataUrlToBlob(dataUrl){
+    const parts = dataUrl.split(",");
+    const mime = (parts[0].match(/data:([^;]+)/) || [])[1] || "image/jpeg";
+    const bin = atob(parts[1] || "");
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return { blob: new Blob([bytes], { type: mime }), mime };
+  }
+  function mimeToExt(mime){
+    if (/png/i.test(mime)) return "png";
+    if (/webp/i.test(mime)) return "webp";
+    if (/gif/i.test(mime)) return "gif";
+    return "jpg";
+  }
+  function triggerDownload(blob, name){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+  function buildExportPayload(){
+    const entries = [["avatar", AVATAR_KEY], ["cover", COVER_KEY], ["bg", BG_KEY]];
+    const files = [];
+    const config = { avatar: "", cover: "", bg: "" };
+    entries.forEach(([name, key]) => {
+      const local = readLocal(key);
+      if (local && local.indexOf("data:") === 0){
+        const parsed = dataUrlToBlob(local);
+        const ext = mimeToExt(parsed.mime);
+        config[name] = "assets/" + name + "." + ext;
+        files.push({ name: name + "." + ext, blob: parsed.blob });
+      } else if (SITE_ASSETS[name]){
+        config[name] = SITE_ASSETS[name];
+      }
+    });
+    const cfg =
+      "/* 站点素材配置（由页面「导出素材到 assets/」自动生成）\n" +
+      "   avatar / cover / bg 分别对应：头像、侧栏横幅、整页背景；留空使用默认样式。 */\n" +
+      "window.SITE_ASSETS = " + JSON.stringify(config, null, 2) + ";\n";
+    return { files, config, cfg };
+  }
+  const exportBtn = document.getElementById("exportAssetsBtn");
+  if (exportBtn && ADMIN){
+    exportBtn.addEventListener("click", async () => {
+      const payload = buildExportPayload();
+      if (!payload.files.length && !payload.config.avatar && !payload.config.cover && !payload.config.bg){
+        showToast("还没有上传任何素材");
+        return;
+      }
+      let saved = false;
+      if (typeof window.showDirectoryPicker === "function"){
+        try {
+          const dir = await window.showDirectoryPicker({ mode: "readwrite", id: "jintong-assets" });
+          if (dir.name.toLowerCase() !== "assets"){
+            showToast("请选择项目里的 assets 文件夹");
+            return;
+          }
+          for (const f of payload.files){
+            const fh = await dir.getFileHandle(f.name, { create: true });
+            const w = await fh.createWritable();
+            await w.write(f.blob); await w.close();
+          }
+          const ch = await dir.getFileHandle("site-config.js", { create: true });
+          const cw = await ch.createWritable();
+          await cw.write(payload.cfg); await cw.close();
+          saved = true;
+          showToast("已写入 assets/，提交并推送后访客可见");
+        } catch(err){
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      if (!saved){
+        payload.files.forEach(f => triggerDownload(f.blob, f.name));
+        triggerDownload(new Blob([payload.cfg], { type: "text/javascript;charset=utf-8" }), "site-config.js");
+        showToast("已下载素材文件，请放入项目 assets/ 目录并推送");
+      }
+      SITE_ASSETS.avatar = payload.config.avatar;
+      SITE_ASSETS.cover = payload.config.cover;
+      SITE_ASSETS.bg = payload.config.bg;
+    });
+  }
 
   /* --- 侧栏统计与首页统计同步 --- */
   function syncSideStats(){
@@ -670,22 +791,22 @@ loadData();
     const resetBtn = e.target.closest(".js-avatar-reset");
     if (resetBtn){
       try { localStorage.removeItem(AVATAR_KEY); } catch(err) {}
-      applyAvatar(null);
-      showToast("已恢复默认头像");
+      refreshAvatar();
+      showToast("已恢复站点头像");
       return;
     }
     const coverResetBtn = e.target.closest(".js-cover-reset");
     if (coverResetBtn){
       try { localStorage.removeItem(COVER_KEY); } catch(err) {}
-      applyCover(null);
-      showToast("已恢复默认横幅");
+      refreshCover();
+      showToast("已恢复站点横幅");
       return;
     }
     const bgResetBtn = e.target.closest(".js-bg-reset");
     if (bgResetBtn){
       try { localStorage.removeItem(BG_KEY); } catch(err) {}
-      applyBg(null);
-      showToast("已恢复默认页面背景");
+      refreshBg();
+      showToast("已恢复站点页面背景");
       return;
     }
     const copyBtn = e.target.closest(".copy-btn[data-copy]");

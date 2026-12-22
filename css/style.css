@@ -1022,3 +1022,27 @@ html[data-theme="dark"] .dock-panel{box-shadow:0 8px 24px rgba(0,0,0,.48)}
   .link-grid{grid-template-columns:1fr}
   .contact-panel,.links-panel{padding:20px}
 }
+
+/* ============================================================
+   站点素材管理模式：头像/横幅/背景默认读取 assets/ 站点素材，
+   上传入口只在 index.html?admin=1 时出现，普通访客不显示。
+   ============================================================ */
+body:not(.admin-mode) .cover-upload,
+body:not(.admin-mode) .avatar-upload,
+body:not(.admin-mode) .side-bg-btn,
+body:not(.admin-mode) .avatar-reset,
+body:not(.admin-mode) .asset-admin,
+body:not(.admin-mode) .note-admin,
+body.admin-mode .note-guest{display:none!important}
+.asset-admin{display:flex;flex-direction:column;gap:8px;margin-top:4px;padding-top:10px;border-top:1px dashed var(--line)}
+.asset-admin-tip{margin:0;font-size:.7rem;line-height:1.6;color:var(--ink-2)}
+.asset-admin-tip code{font-size:.68rem;padding:1px 4px;border-radius:4px;background:var(--paper-2);color:var(--gold-deep)}
+.asset-admin-tip a{color:var(--gold-deep);text-decoration:underline;text-underline-offset:2px}
+.asset-admin-btn{
+  align-self:flex-start;display:inline-flex;align-items:center;gap:6px;
+  padding:6px 12px;border:1px solid var(--gold);border-radius:7px;
+  background:var(--gold);color:#fff;font-size:.74rem;font-weight:600;cursor:pointer;
+  transition:filter .16s,transform .16s;
+}
+.asset-admin-btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+@media (max-width:980px){.asset-admin{display:none!important}}
