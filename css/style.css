@@ -1029,11 +1029,11 @@ html[data-theme="dark"] .dock-panel{box-shadow:0 8px 24px rgba(0,0,0,.48)}
    ============================================================ */
 body:not(.admin-mode) .cover-upload,
 body:not(.admin-mode) .avatar-upload,
+body:not(.admin-mode) .side-foot,
 body:not(.admin-mode) .side-bg-btn,
 body:not(.admin-mode) .avatar-reset,
 body:not(.admin-mode) .asset-admin,
-body:not(.admin-mode) .note-admin,
-body.admin-mode .note-guest{display:none!important}
+body:not(.admin-mode) .note-admin{display:none!important}
 .asset-admin{display:flex;flex-direction:column;gap:8px;margin-top:4px;padding-top:10px;border-top:1px dashed var(--line)}
 .asset-admin-tip{margin:0;font-size:.7rem;line-height:1.6;color:var(--ink-2)}
 .asset-admin-tip code{font-size:.68rem;padding:1px 4px;border-radius:4px;background:var(--paper-2);color:var(--gold-deep)}
