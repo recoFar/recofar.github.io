@@ -121,9 +121,75 @@ function renderMarkdownFallback(md){
   }
   return html.join("\n").replace(/\u0000B(\d+)\u0000/g, (_, k) => blocks[+k]);
 }
+/* ===== [TOC] 目录支持 =====
+ * [TOC] 是 Typora / 飞书文档 / markdown-it-toc 等工具约定的「目录占位符」，
+ * 并不是标准 GFM 语法：marked 与上面的本地兜底渲染器都不认识它，只会原样输出成文字。
+ * 这里在渲染前统一处理：规范化标题写法 → 收集标题 → 生成目录 → 给标题注入锚点 id。
+ * 目录项用 button + data-toc-target + scrollIntoView 跳转，避免改动 location.hash
+ * 而触发本站的 hash 路由（hashchange → navigate）。
+ */
+const TOC_TOKEN = "\u0000JT_TOC\u0000";
+const TOC_LINE = /^\s*\[TOC\]\s*$/i;
+
+/* 兼容 "####标题" 这种 # 后漏空格的写法（飞书 / Typora 导出常见），跳过代码块 */
+function normalizeHeadings(md){
+  let inFence = false;
+  return String(md || "").replace(/\r\n?/g, "\n").split("\n").map(line => {
+    if (/^\s*(```|~~~)/.test(line)){ inFence = !inFence; return line; }
+    if (inFence) return line;
+    return line.replace(/^(\s{0,3})(#{1,6})([^\s#])/, "$1$2 $3");
+  }).join("\n");
+}
+function collectHeadings(md){
+  const list = [], seen = Object.create(null);
+  let inFence = false;
+  String(md || "").split("\n").forEach(line => {
+    if (/^\s*(```|~~~)/.test(line)){ inFence = !inFence; return; }
+    if (inFence) return;
+    const m = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);
+    if (!m) return;
+    const text = m[2].replace(/[*_`~\[\]]/g, "").trim();
+    const base = text.toLowerCase().replace(/\s+/g, "-").replace(/[^\w\u4e00-\u9fa5-]/g, "") || "section";
+    let id = base, k = 1;
+    while (seen[id]) id = base + "-" + (k++);
+    seen[id] = 1;
+    list.push({ level: m[1].length, text, id });
+  });
+  return list;
+}
+/* 按标题出现顺序把 slug 写进 <hN>，渲染器自带的 id 一律覆盖，保证目录与锚点严格一致 */
+function injectHeadingIds(html, headings){
+  let i = 0;
+  return String(html).replace(/<h([1-6])(\s[^>]*)?>/gi, (all, lv, attrs) => {
+    if (i >= headings.length) return all;
+    const h = headings[i++];
+    const clean = (attrs || "").replace(/\s+id=["'][^"']*["']/gi, "");
+    return "<h" + lv + clean + ' id="' + escapeHtml(h.id) + '">';
+  });
+}
+function buildTocHtml(headings){
+  const min = headings.length ? Math.min.apply(null, headings.map(h => h.level)) : 1;
+  const items = headings.map(h =>
+    '<li class="note-toc-item toc-lv-' + Math.min(h.level - min + 1, 6) + '">' +
+    '<button type="button" class="note-toc-link" data-toc-target="' + escapeHtml(h.id) + '">' +
+    escapeHtml(h.text) + "</button></li>").join("");
+  return '<nav class="note-toc" aria-label="文章目录">' +
+    '<div class="note-toc-title">目录 <span class="note-toc-count">' + headings.length + " 节</span></div>" +
+    (items ? '<ol class="note-toc-list">' + items + "</ol>" : '<p class="note-toc-empty">本文暂无标题</p>') +
+    "</nav>";
+}
 function renderMarkdown(md){
-  if (MARKED_OK) return marked.parse(md || "");
-  return renderMarkdownFallback(md);
+  const src = normalizeHeadings(md);
+  const clean = src.split("\n").map(l => TOC_LINE.test(l) ? TOC_TOKEN : l).join("\n");
+  const hasToc = clean.indexOf(TOC_TOKEN) !== -1;
+  const headings = hasToc ? collectHeadings(clean) : [];
+  let html = MARKED_OK ? marked.parse(clean) : renderMarkdownFallback(clean);
+  if (hasToc){
+    html = injectHeadingIds(html, headings);
+    const toc = buildTocHtml(headings);
+    html = html.replace(/<p>\s*\u0000JT_TOC\u0000\s*<\/p>/g, toc).split(TOC_TOKEN).join(toc);
+  }
+  return html;
 }
 
 /* ===== 数据加载 ===== */
@@ -276,6 +342,17 @@ $("#noteTags").addEventListener("click", (e) => {
   renderNotesGrid();
 });
 window.addEventListener("hashchange", navigate);
+/* 目录点击：只滚动到锚点，不改 hash，避免触发上面的 hash 路由 */
+document.addEventListener("click", (e) => {
+  const link = e.target.closest("[data-toc-target]");
+  if (!link) return;
+  e.preventDefault();
+  const el = document.getElementById(link.dataset.tocTarget);
+  if (!el) return;
+  el.scrollIntoView({ behavior:"smooth", block:"start" });
+  document.querySelectorAll(".note-toc-link.active").forEach(a => a.classList.remove("active"));
+  link.classList.add("active");
+});
 
 /* ===== 初始化 ===== */
 MARKED_OK = setupMarked();

@@ -1133,6 +1133,55 @@ html[data-theme="dark"] #view-note .note-reader{
 }
 .btn.ghost{background:color-mix(in srgb,var(--card) 76%,transparent);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 
+/* ============================================================
+   [TOC] 文章目录：占位符解析后生成的目录卡片与锚点跳转
+   ============================================================ */
+.note-toc{
+  margin:0 0 30px;padding:18px 22px 16px;
+  border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:12px;
+  background:color-mix(in srgb,var(--paper-2) 62%,transparent);
+}
+.note-toc-title{
+  display:flex;align-items:center;gap:10px;
+  font-family:var(--serif);font-size:1rem;font-weight:700;color:var(--ink);
+  padding-bottom:10px;margin-bottom:8px;border-bottom:1px dashed var(--line);
+}
+.note-toc-count{font-family:var(--sans);font-size:.76rem;font-weight:400;color:var(--ink-2);opacity:.85}
+.note-toc-list{list-style:none;margin:0;padding:0;counter-reset:toc}
+.note-toc-item{margin:1px 0}
+.note-toc-link{
+  display:block;width:100%;text-align:left;
+  padding:5px 10px;border:0;border-radius:6px;background:transparent;
+  font-family:var(--sans);font-size:.9rem;line-height:1.6;color:var(--ink-2);
+  transition:color .2s,background .2s,transform .2s;
+}
+.note-toc-link::before{
+  content:"";display:inline-block;width:5px;height:5px;margin:0 9px 2px 0;
+  border-radius:50%;background:var(--gold);opacity:.55;
+}
+.note-toc-link:hover,.note-toc-link.active{
+  color:var(--gold-deep);background:color-mix(in srgb,var(--gold-soft) 42%,transparent);
+  transform:translateX(3px);
+}
+.note-toc-link.active::before,.note-toc-link:hover::before{opacity:1}
+.toc-lv-2{padding-left:20px}
+.toc-lv-3{padding-left:40px}
+.toc-lv-4{padding-left:60px}
+.toc-lv-5{padding-left:80px}
+.toc-lv-6{padding-left:100px}
+.toc-lv-1 .note-toc-link{font-weight:600;color:var(--ink)}
+.toc-lv-2 .note-toc-link,.toc-lv-3 .note-toc-link,.toc-lv-4 .note-toc-link{font-size:.87rem}
+.toc-lv-2 .note-toc-link::before,.toc-lv-3 .note-toc-link::before,.toc-lv-4 .note-toc-link::before{
+  background:transparent;border:1px solid var(--gold);width:6px;height:6px;
+}
+.note-toc-empty{margin:6px 0 2px;font-size:.88rem;color:var(--ink-2)}
+/* 顶栏 sticky 时留白，锚点跳转后标题不被遮挡 */
+.note-body h1,.note-body h2,.note-body h3,.note-body h4,.note-body h5,.note-body h6{scroll-margin-top:88px}
+html[data-theme="dark"] .note-toc{background:color-mix(in srgb,var(--card) 72%,transparent)}
+html[data-theme="dark"] .note-toc-link:hover,html[data-theme="dark"] .note-toc-link.active{
+  color:var(--gold);background:color-mix(in srgb,var(--gold-soft) 45%,transparent);
+}
+
 /* 自定义头像横幅背景时，向上延伸覆盖「个人导航」区，显示同一张图的更多部分；
    导航文字、印章与头像位置保持不变，仅加轻暗层保证白字可读 */
 .side-top{position:relative;z-index:3}
