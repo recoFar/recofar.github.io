@@ -197,6 +197,8 @@ git push
 
 GitHub Pages 收到推送后自动重新部署，约 1 分钟后刷新网页即可看到新笔记、新标签和新的「最新文章」排序。
 
+> **改了样式 / 前端逻辑后，必须给资源加版本号**：`index.html` 里引用的是 `css/style.css?v=2`、`js/app.js?v=2`、`assets/site-config.js?v=2`。浏览器和 GitHub Pages CDN 会缓存这些文件，只覆盖文件内容却不改 `?v=` 时，刷新后仍会加载旧版 JS/CSS（典型现象：文章数据已是新的，但 `[TOC]`、样式等旧功能没变）。每次改完 `css/`、`js/` 或 `assets/site-config.js`，把这三个 `?v=` 的数字统一 +1（如 `v=3`）再推送，即可让所有访客自动加载新版，无需手动清缓存或按 Ctrl+F5。
+
 - **修改文章**：直接改对应 `.md` → `python build_notes.py` → 推送。
 - **删除文章**：删除对应 `.md` → `python build_notes.py` → 推送（无用图片也一并删掉更干净）。
 
@@ -208,6 +210,7 @@ GitHub Pages 收到推送后自动重新部署，约 1 分钟后刷新网页即�
 | 看不到头像/背景上传按钮 | 线上不提供上传功能；本机打开 `file:///F:/JinTong-Blog/index.html#admin`，或运行 `python local_admin.py` 后访问 `http://127.0.0.1:8000/` |
 | 上传后别人看不到 | 上传已直接写入 `assets/`，还需 `git add assets && git commit && git push` 才会在线上生效 |
 | 文章里出现 `##`、`**` 等原始符号 | 已内置本地 Markdown 渲染器兜底；若仍出现，检查 `js/app.js` 是否为最新版并强制刷新页面 |
-| `[TOC]` 原样显示成文字、没有目录 | `[TOC]` 不是标准 GFM 语法，标准 marked 不认识；本站已单独实现，请确认 `js/app.js` / `css/style.css` 为最新版并强制刷新（CDN 与断网兜底两条路径都支持）。另外 `[TOC]` 必须独占一行、大小写不限 |
+| `[TOC]` 原样显示成文字、没有目录 | `[TOC]` 不是标准 GFM 语法，标准 marked 不认识；本站已单独实现（CDN 与断网兜底两条路径都支持），且 `[TOC]` 必须独占一行、大小写不限。若线上仍是旧效果，多半是浏览器/CDN 缓存了旧 `js/app.js`：临时按 Ctrl+F5 强制刷新，长期按上面「给资源加版本号」处理 |
+| 改了 JS/CSS 但线上功能还是旧的 | 浏览器与 GitHub Pages CDN 缓存了静态资源；把 `index.html` 里 `css/style.css`、`js/app.js`、`assets/site-config.js` 的 `?v=` 数字统一 +1 后推送 |
 
 ---
