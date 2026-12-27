@@ -1,5 +1,18 @@
 [
   {
+    "id": "工业软件架构",
+    "title": "Python 全栈实践：FastAPI 从接口到部署",
+    "date": "2026-12-28",
+    "minutes": 10,
+    "tags": [
+      "工业软件",
+      "系统架构"
+    ],
+    "excerpt": "关于工业软件系统常见的架构设计",
+    "cover": "images/IndustrialS.png",
+    "body": "[TOC]\n\n### 工业软件架构\n\n#### 分层架构设计\n\n- 分层架构是工业软件开发中最基础、最广泛的架构模式，在工业场景中，一个典型的MES或Scada系统需要同时处理设备通信、业务逻辑、数据持久化和用户界面等多个关注点，若将这些逻辑一并混杂一起，系统将变得不可维护、不可测试，也无法应对工业现场频繁的需求变更。\n\n  #####经典三层架构\n\n- 将系统分为`表示层、业务层和数据层`，每层只与相邻层交互，适合中小型工业应用。\n\n![img](F:\\JinTong-Blog\\assets\\notes\\images\\Industrial)\n\n##### 整洁结构\n\n- 核心思想是依赖规则：源码依赖只能指向内层，在工业软件中，意味着领域核心不依赖任何外部框架或技术细节。\n\n![img](https://scnd0di7jvb5.feishu.cn/space/api/box/stream/download/asynccode/?code=OWY4NWUyMTdlMDA5OTkxNWZiNzhkNDc2MjE1NDAyZDlfdVFnUHR3YUF2aUdGcW1mZ05jMXMxM0J5MG9ZYklXMk5fVG9rZW46SVJ5UGJ1R3cwb2ZsWWF4dnlpc2NoZkRFbjBmXzE3OTg0MTIxNjY6MTc5ODQxNTc2Nl9WNA&add_watermark=true&scene_type=CCM)\n\n##### 六边形架构\n\n- 六边形架构强调系统通过端口(`Port`)与外部世界交互、适配器(`Adapter`)负责将外部协议转换为内部接口。工业场景中，`OPC UA`、`Modbus`、`MQTT`等不同协议都可以通过适配器统一接入。\n\n![img](https://scnd0di7jvb5.feishu.cn/space/api/box/stream/download/asynccode/?code=NzY3ZTJiMGY3NTdhOWRjM2E5OTM0YzY3MThjMjA2MWRfZUhLZXZnbE4zV1VNank2YmNWTzdPdlRkN0NhQ3luZmtfVG9rZW46UlFGc2JaSzBvb1FmRFp4WVFzMGM3cXprbnZoXzE3OTg0MTIxNjY6MTc5ODQxNTc2Nl9WNA&add_watermark=true&scene_type=CCM)"
+  },
+  {
     "id": "rag-principles",
     "title": "RAG 原理与落地：从检索到生成的完整链路",
     "date": "2026-09-28",
