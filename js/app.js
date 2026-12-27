@@ -35,9 +35,95 @@ function setupMarked(){
   marked.use({ renderer });
   return true;
 }
+/* 本地 Markdown 渲染器：CDN 不可用时也能按 MD 格式显示，不依赖外部网络 */
+function renderMarkdownFallback(md){
+  const src = String(md || "").replace(/\r\n?/g, "\n");
+  const blocks = [];
+  function hold(html){ const i = blocks.length; blocks.push(html); return "\u0000B" + i + "\u0000"; }
+  // 先抽出围栏代码块，避免内部语法被行内规则改写
+  let text = src.replace(/```([\w+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+    const cls = lang ? ' class="language-' + escapeHtml(lang) + ' hljs"' : ' class="hljs"';
+    return hold("<pre><code" + cls + ">" + highlightCode(code.replace(/\n$/, ""), lang) + "</code></pre>");
+  });
+  function inline(s){
+    const codes = [];
+    let out = escapeHtml(s);
+    out = out.replace(/`([^`]+)`/g, (_, c) => {
+      const i = codes.length; codes.push("<code>" + c + "</code>");
+      return "\u0000C" + i + "\u0000";
+    });
+    out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g,
+      (_, alt, url) => '<img src="' + escapeHtml(url) + '" alt="' + alt + '" loading="lazy">');
+    out = out.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g,
+      (_, label, url) => '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">' + label + "</a>");
+    out = out.replace(/\*\*\*([^*]+)\*\*\*/g, "<strong><em>$1</em></strong>");
+    out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    out = out.replace(/__([^_]+)__/g, "<strong>$1</strong>");
+    out = out.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+    out = out.replace(/(^|[^_])_([^_\n]+)_/g, "$1<em>$2</em>");
+    out = out.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+    return out.replace(/\u0000C(\d+)\u0000/g, (_, i) => codes[+i]);
+  }
+  const lines = text.split("\n");
+  const html = [];
+  let i = 0;
+  function isSpecial(line){
+    return /^\s*$/.test(line) || /^#{1,6}\s/.test(line) || /^\s*>\s?/.test(line) ||
+      /^\s*([-*+]|\d+[.)])\s+/.test(line) || /^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line) ||
+      /^\|.*\|/.test(line);
+  }
+  while (i < lines.length){
+    const line = lines[i];
+    if (/^\s*$/.test(line)){ i++; continue; }
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h){ const lv = h[1].length; html.push("<h" + lv + ">" + inline(h[2].trim()) + "</h" + lv + ">"); i++; continue; }
+    if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)){ html.push("<hr>"); i++; continue; }
+    if (/^\s*>\s?/.test(line)){
+      const buf = [];
+      while (i < lines.length && /^\s*>\s?/.test(lines[i])) buf.push(lines[i].replace(/^\s*>\s?/, ""));
+      html.push("<blockquote><p>" + buf.map(inline).join("<br>") + "</p></blockquote>");
+      continue;
+    }
+    // GFM 表格
+    if (/^\|.*\|/.test(line) && i + 1 < lines.length && /^\s*\|?[\s:|-]+\|?\s*$/.test(lines[i+1]) && lines[i+1].includes("-")){
+      const cells = s => s.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+      const head = cells(line); i += 2;
+      const rows = [];
+      while (i < lines.length && /^\|.*\|/.test(lines[i])){ rows.push(cells(lines[i])); i++; }
+      html.push("<table><thead><tr>" + head.map(c => "<th>" + inline(c) + "</th>").join("") +
+        "</tr></thead><tbody>" + rows.map(r => "<tr>" + r.map(c => "<td>" + inline(c) + "</td>").join("") + "</tr>").join("") +
+        "</tbody></table>");
+      continue;
+    }
+    // 列表（无序 / 有序，含任务列表）
+    const ul = line.match(/^\s*[-*+]\s+(.*)$/), ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    if (ul || ol){
+      const ordered = !!ol;
+      const items = [];
+      const pat = ordered ? /^\s*\d+[.)]\s+(.*)$/ : /^\s*[-*+]\s+(.*)$/;
+      while (i < lines.length){
+        const m = lines[i].match(pat);
+        if (!m) break;
+        let body = m[1];
+        const task = !ordered && body.match(/^\[([ xX])\]\s+(.*)$/);
+        if (task) body = '<input type="checkbox" disabled' + (task[1].toLowerCase() === "x" ? " checked" : "") + "> " + inline(task[2]);
+        else body = inline(body);
+        items.push("<li>" + body + "</li>");
+        i++;
+      }
+      html.push("<" + (ordered ? "ol" : "ul") + ">" + items.join("") + "</" + (ordered ? "ol" : "ul") + ">");
+      continue;
+    }
+    // 普通段落：合并连续行
+    const buf = [line]; i++;
+    while (i < lines.length && !isSpecial(lines[i])) buf.push(lines[i++]);
+    html.push("<p>" + buf.map(inline).join("<br>") + "</p>");
+  }
+  return html.join("\n").replace(/\u0000B(\d+)\u0000/g, (_, k) => blocks[+k]);
+}
 function renderMarkdown(md){
   if (MARKED_OK) return marked.parse(md || "");
-  return '<pre class="raw-note">' + escapeHtml(md || "") + "</pre>";
+  return renderMarkdownFallback(md);
 }
 
 /* ===== 数据加载 ===== */
@@ -139,6 +225,7 @@ function renderAll(){
   renderNotesGrid();
   renderProjects();
   if (location.hash && location.hash.indexOf("#note/") === 0) renderNote(location.hash.slice(6));
+  if (typeof window.renderSideExtras === "function") window.renderSideExtras();
 }
 
 /* ===== 路由 ===== */
@@ -202,34 +289,32 @@ loadData();
    ============================================================ */
 /* ===== 首页增强交互：头像/背景上传 / 联系方式下拉 / 一键复制 / 侧栏统计 ===== */
 (function(){
-  const AVATAR_KEY = "jt-avatar";
-  const COVER_KEY = "jt-cover";
-  const BG_KEY = "jt-page-bg";
   const toast = document.createElement("div");
   toast.className = "copy-toast";
   toast.setAttribute("role", "status");
   document.body.appendChild(toast);
   let toastTimer = null;
-
   function showToast(msg){
     toast.textContent = msg;
     toast.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove("show"), 2000);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
   }
 
-  /* 管理模式：仅 ?admin=1 时显示上传入口；普通访客只读取站点 assets 素材 */
-  const ADMIN = (function(){
-    try { return new URLSearchParams(location.search).get("admin") === "1"; }
-    catch(e){ return /[?&]admin=1(?:&|$)/.test(location.search); }
-  })();
-  if (ADMIN) document.body.classList.add("admin-mode");
+  /* 站点素材与本地上传：
+     线上（GitHub Pages）永远纯展示，任何参数都不开启上传；
+     本机两种上传方式：
+       A) file:// 打开 index.html#admin：用浏览器文件系统 API 直接写入 assets/ 固定文件名；
+       B) 运行 python local_admin.py 后访问 http://127.0.0.1:8000/：POST 直接写入 assets/。 */
   const SITE_ASSETS = (window.SITE_ASSETS && typeof window.SITE_ASSETS === "object") ? window.SITE_ASSETS : {};
+  const LOCAL_FILE = location.protocol === "file:";
+  const LOCAL_HOST = (location.protocol === "http:" || location.protocol === "https:")
+    && /^(127\.0\.0\.1|localhost)(?::\d+)?$/.test(location.host);
+  const HASH_ADMIN = /^#admin(?:\/|$)/.test(location.hash);
+  let MODE = null; // "file" | "server" | null
+  let CAN_UPLOAD = false;
+  let dirHandle = null;
 
-  function readLocal(key){
-    try { return localStorage.getItem(key); } catch(e){ return null; }
-  }
-  /* 预加载校验：站点素材文件不存在时静默回退到默认样式，避免破图 */
   function loadImageOk(src){
     return new Promise(resolve => {
       if (!src){ resolve(false); return; }
@@ -239,73 +324,8 @@ loadData();
       im.src = src;
     });
   }
-  /* 取图优先级：管理模式下的本机上传（预览） > 站点 assets 素材 > 空（默认样式） */
-  function resolveSource(key, siteSrc){
-    if (ADMIN){
-      const local = readLocal(key);
-      if (local) return Promise.resolve(local);
-    }
-    return loadImageOk(siteSrc).then(ok => ok ? siteSrc : null);
-  }
-  function syncResetButtons(){
-    const set = (sel, key) => document.querySelectorAll(sel).forEach(el => {
-      el.hidden = !(ADMIN && !!readLocal(key));
-    });
-    set(".js-avatar-reset", AVATAR_KEY);
-    set(".js-cover-reset", COVER_KEY);
-    set(".js-bg-reset", BG_KEY);
-  }
+  function withBust(src){ return src ? src + (src.indexOf("?") >= 0 ? "&" : "?") + "v=" + Date.now() : null; }
 
-  /* 通用：按目标宽高比居中裁剪并压缩为 JPEG dataURL */
-  function cropImage(file, outW, outH){
-    return new Promise((resolve, reject) => {
-      if (!file || !file.type.startsWith("image/")){ reject(new Error("请选择图片文件（JPG / PNG / WebP / GIF）")); return; }
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error("图片读取失败，请换一张试试"));
-      reader.onload = () => {
-        const img = new Image();
-        img.onerror = () => reject(new Error("图片读取失败，请换一张试试"));
-        img.onload = () => {
-          const srcRatio = img.width / img.height;
-          const dstRatio = outW / outH;
-          let sx = 0, sy = 0, sw = img.width, sh = img.height;
-          if (srcRatio > dstRatio){ sw = img.height * dstRatio; sx = (img.width - sw) / 2; }
-          else { sh = img.width / dstRatio; sy = (img.height - sh) / 2; }
-          const canvas = document.createElement("canvas");
-          canvas.width = outW; canvas.height = outH;
-          canvas.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
-          resolve(canvas.toDataURL("image/jpeg", 0.85));
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    });
-  }
-
-  /* 原样读取（不做 canvas 重编码，保留 GIF / 动态 WebP 动画） */
-  function readRawImage(file){
-    return new Promise((resolve, reject) => {
-      if (!file || !file.type.startsWith("image/")){ reject(new Error("请选择图片文件（JPG / PNG / WebP / GIF）")); return; }
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error("图片读取失败，请换一张试试"));
-      reader.onload = () => resolve(reader.result);
-      reader.readAsDataURL(file);
-    });
-  }
-  function isAnimatedImage(file){
-    return file.type === "image/gif" || file.type === "image/webp" ||
-           /\.(gif|webp)$/i.test(file.name || "");
-  }
-  /* 背景类图片：动图保留动画，静态图居中裁剪压缩 */
-  function prepareBackground(file, outW, outH){
-    return isAnimatedImage(file) ? readRawImage(file) : cropImage(file, outW, outH);
-  }
-  function storeImage(key, data){
-    try { localStorage.setItem(key, data); }
-    catch(e){ throw new Error("本地存储空间不足，请换一张更小的图片或动图（建议 3MB 以内）"); }
-  }
-
-  /* --- 圆形头像：优先站点素材，管理模式下可本机上传预览 --- */
   function applyAvatar(src){
     document.querySelectorAll(".js-avatar").forEach(img => {
       if (src){
@@ -317,7 +337,7 @@ loadData();
           img.hidden = true; img.removeAttribute("src");
           document.querySelectorAll(".js-avatar-fallback").forEach(el => { el.hidden = false; });
         };
-        if (img.getAttribute("src") !== src) img.src = src;
+        img.src = src;
         img.hidden = false;
       } else {
         img.onload = null; img.onerror = null;
@@ -326,181 +346,268 @@ loadData();
     });
     document.querySelectorAll(".js-avatar-fallback").forEach(el => { el.hidden = !!src; });
   }
-  function refreshAvatar(){
-    syncResetButtons();
-    resolveSource(AVATAR_KEY, SITE_ASSETS.avatar).then(applyAvatar);
-  }
-  const avatarInput = document.getElementById("avatarInput");
-  if (avatarInput){
-    avatarInput.addEventListener("change", async (e) => {
-      try {
-        if (!ADMIN) return;
-        const file = e.target.files && e.target.files[0];
-        if (file && file.type === "image/gif"){ showToast("头像仅支持静态图片，请用 JPG / PNG / WebP"); return; }
-        const data = await cropImage(file, 320, 320);
-        storeImage(AVATAR_KEY, data);
-        applyAvatar(data);
-        syncResetButtons();
-        showToast("头像已在本机预览，导出素材并推送后访客可见");
-      } catch(err) { showToast(err.message); }
-      finally { avatarInput.value = ""; }
-    });
-  }
-  refreshAvatar();
-
-  /* --- 头像后面的横幅背景图：优先站点素材，管理模式下可本机上传预览 --- */
-  const coverEl = document.getElementById("sideCover");
   function applyCover(src){
+    const coverEl = document.getElementById("sideCover");
     if (!coverEl) return;
-    if (src){
-      coverEl.style.backgroundImage = 'url("' + src + '")';
-      coverEl.classList.add("has-custom");
-    } else {
-      coverEl.style.backgroundImage = "";
-      coverEl.classList.remove("has-custom");
+    if (src){ coverEl.style.backgroundImage = 'url("' + src + '")'; coverEl.classList.add("has-custom"); }
+    else { coverEl.style.backgroundImage = ""; coverEl.classList.remove("has-custom"); }
+  }
+  function applyBg(src){
+    // 整页背景只挂在 .page-bg 一层 fixed 图层上；顶栏与波浪透出同一张图，
+    // 避免多处 background-attachment:fixed 与 sticky 叠加错位出现半透明白条。
+    const bg = document.getElementById("pageBg");
+    const wave = document.getElementById("waveBanner");
+    if (bg) bg.style.backgroundImage = src ? 'url("' + src + '")' : "";
+    if (wave) wave.classList.toggle("has-custom", !!src);
+  }
+  function syncResetButtons(){
+    const set = (sel, slot) => document.querySelectorAll(sel).forEach(el => {
+      el.hidden = !(CAN_UPLOAD && !!SITE_ASSETS[slot]);
+    });
+    set(".js-avatar-reset", "avatar");
+    set(".js-cover-reset", "cover");
+    set(".js-bg-reset", "bg");
+  }
+  function refreshAll(){
+    syncResetButtons();
+    loadImageOk(SITE_ASSETS.avatar).then(ok => applyAvatar(ok ? SITE_ASSETS.avatar : null));
+    loadImageOk(SITE_ASSETS.cover).then(ok => applyCover(ok ? SITE_ASSETS.cover : null));
+    loadImageOk(SITE_ASSETS.bg).then(ok => applyBg(ok ? SITE_ASSETS.bg : null));
+  }
+  function applyAsset(slot, path, preview){
+    SITE_ASSETS[slot] = path || "";
+    const src = preview || withBust(path);
+    if (slot === "avatar") applyAvatar(src);
+    else if (slot === "cover") applyCover(src);
+    else if (slot === "bg") applyBg(src);
+    syncResetButtons();
+  }
+  function configText(){
+    return "/* 站点素材配置（由本地上传自动生成，请勿手动改文件名）\n"
+      + "   avatar / cover / bg 分别对应：头像、头像后面的横幅背景、主页整页背景；留空使用默认样式。 */\n"
+      + "window.SITE_ASSETS = " + JSON.stringify(SITE_ASSETS, null, 2) + ";\n";
+  }
+  function downloadBlob(blob, name){
+    const a = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    a.href = url; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1200);
+  }
+  function enableAdmin(mode){
+    MODE = mode;
+    CAN_UPLOAD = true;
+    document.body.classList.add("admin-mode");
+    syncResetButtons();
+    const tip = document.querySelector(".asset-admin-tip");
+    if (tip){
+      tip.innerHTML = mode === "file"
+        ? "本地文件模式：先点下方「选择 assets 文件夹」授权一次，之后上传直接写入该目录（固定文件名），推送到 GitHub 后 <a href=\"https://recofar.github.io/\" target=\"_blank\" rel=\"noopener\">线上访客</a> 才能看到。"
+        : "本地服务模式：上传直接写入项目 <code>assets/</code>（固定文件名），推送到 GitHub 后 <a href=\"https://recofar.github.io/\" target=\"_blank\" rel=\"noopener\">线上访客</a> 才能看到。";
+    }
+    const pickBtn = document.querySelector(".js-pick-assets");
+    if (pickBtn){
+      pickBtn.hidden = mode !== "file";
+      if (dirHandle) pickBtn.textContent = "已连接 assets 文件夹 ✓";
     }
   }
-  function refreshCover(){
-    syncResetButtons();
-    resolveSource(COVER_KEY, SITE_ASSETS.cover).then(applyCover);
-  }
-  const coverInput = document.getElementById("coverInput");
-  if (coverInput){
-    coverInput.addEventListener("change", async (e) => {
-      try {
-        if (!ADMIN) return;
-        const file = e.target.files && e.target.files[0];
-        const data = await prepareBackground(file, 708, 264);
-        storeImage(COVER_KEY, data);
-        applyCover(data);
-        syncResetButtons();
-        showToast(isAnimatedImage(file) ? "动态横幅已在本机预览（GIF 动画保留），导出推送后访客可见" : "横幅已在本机预览，导出素材并推送后访客可见");
-      } catch(err) { showToast(err.message); }
-      finally { coverInput.value = ""; }
-    });
-  }
-  refreshCover();
 
-  /* --- 整页背景图：优先站点素材，管理模式下可本机上传预览（顶栏/波浪 Banner 共用） --- */
-  const pageBgEl = document.getElementById("pageBg");
-  const waveBannerEl = document.getElementById("waveBanner");
-  function applyBg(src){
-    const targets = [pageBgEl, waveBannerEl, document.querySelector(".site-nav")];
-    targets.forEach(el => {
-      if (!el) return;
-      if (src){
-        el.style.backgroundImage = 'url("' + src + '")';
-        el.classList.add("has-custom");
-      } else {
-        el.style.backgroundImage = "";
-        el.classList.remove("has-custom");
+  /* --- 方式 A：file:// + #admin，浏览器文件系统 API 直接写 assets/ --- */
+  async function dbOpen(){
+    return new Promise((res, rej) => {
+      const r = indexedDB.open("jt-assets", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("handles");
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  async function restoreDirHandle(){
+    if (dirHandle || !window.indexedDB) return;
+    try {
+      const db = await dbOpen();
+      const h = await new Promise((res, rej) => {
+        const tx = db.transaction("handles", "readonly");
+        const req = tx.objectStore("handles").get("assets");
+        req.onsuccess = () => res(req.result || null);
+        req.onerror = () => rej(req.error);
+      });
+      if (h && h.name === "assets") dirHandle = h;
+    } catch(e){}
+  }
+  async function pickAssetsDir(){
+    if (dirHandle) return dirHandle;
+    if (!window.showDirectoryPicker) throw new Error("NO_FS_API");
+    const h = await window.showDirectoryPicker({ mode: "readwrite" });
+    if (h.name !== "assets") throw new Error("请选中项目里的 assets 文件夹（当前选中的是 " + h.name + "）");
+    dirHandle = h;
+    try {
+      const db = await dbOpen();
+      await new Promise((res, rej) => {
+        const tx = db.transaction("handles", "readwrite");
+        tx.objectStore("handles").put(h, "assets");
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+    } catch(e){}
+    return h;
+  }
+  async function detectExtFromFile(file){
+    const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const s = n => String.fromCharCode.apply(null, head.slice(0, n));
+    if (s(6) === "GIF87a" || s(6) === "GIF89a") return "gif";
+    if (s(4) === "RIFF" && String.fromCharCode.apply(null, head.slice(8, 12)) === "WEBP") return "webp";
+    if (head[0] === 0x89 && s(4) === "\x89PNG") return "png";
+    if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return "jpg";
+    return null;
+  }
+  async function writeConfigTo(handle){
+    const fh = await handle.getFileHandle("site-config.js", { create: true });
+    const w = await fh.createWritable();
+    await w.write(configText());
+    await w.close();
+  }
+  function friendlyPickerError(err){
+    const msg = String((err && err.message) || err || "");
+    if (/user gesture|NotAllowedError|SecurityError|file picker/i.test(msg))
+      return "请先点侧栏「选择 assets 文件夹」授权，再上传图片";
+    return msg || "上传失败，请重试";
+  }
+  async function fileUpload(slot, file, handle){
+    const ext = await detectExtFromFile(file);
+    if (!ext) throw new Error("仅支持 JPG / PNG / WebP / GIF 图片");
+    if (file.size > 10 * 1024 * 1024) throw new Error("图片超过 10MB，请压缩后再传");
+    const name = slot + "." + ext;
+    const path = "assets/" + name;
+    if (handle){
+      for (const old of [".jpg", ".jpeg", ".png", ".webp", ".gif"]){
+        if (slot + old !== name){ try { await handle.removeEntry(slot + old); } catch(e){} }
       }
-    });
+      const fh = await handle.getFileHandle(name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(file);
+      await w.close();
+      await writeConfigTo(handle);
+      showToast("已写入 " + path + "，推送后访客可见");
+    } else {
+      downloadBlob(file, name);
+      downloadBlob(new Blob([configText()], { type: "text/javascript;charset=utf-8" }), "site-config.js");
+      showToast("已下载 " + name + " 与 site-config.js，请放进项目 assets/ 覆盖");
+    }
+    return { path, preview: URL.createObjectURL(file) };
   }
-  function refreshBg(){
-    syncResetButtons();
-    resolveSource(BG_KEY, SITE_ASSETS.bg).then(applyBg);
+  async function fileReset(slot){
+    let handle = null;
+    try { handle = await pickAssetsDir(); }
+    catch(err){
+      if (err && err.name === "AbortError") return;
+      if (!err || err.message !== "NO_FS_API") throw err;
+    }
+    if (handle){
+      for (const ext of [".jpg", ".jpeg", ".png", ".webp", ".gif"]){
+        try { await handle.removeEntry(slot + ext); } catch(e){}
+      }
+      await writeConfigTo(handle);
+      showToast("已删除 assets/" + slot + ".* 并恢复默认");
+    } else {
+      downloadBlob(new Blob([configText()], { type: "text/javascript;charset=utf-8" }), "site-config.js");
+      showToast("已下载 site-config.js，并请手动删除 assets/" + slot + ".*");
+    }
   }
-  const pageBgInput = document.getElementById("pageBgInput");
-  if (pageBgInput){
-    pageBgInput.addEventListener("change", async (e) => {
-      try {
-        if (!ADMIN) return;
-        const file = e.target.files && e.target.files[0];
-        const data = await prepareBackground(file, 1600, 900);
-        storeImage(BG_KEY, data);
-        applyBg(data);
-        syncResetButtons();
-        showToast(isAnimatedImage(file) ? "动态页面背景已在本机预览（GIF 动画保留），导出推送后访客可见" : "页面背景已在本机预览，导出素材并推送后访客可见");
-      } catch(err) { showToast(err.message); }
-      finally { pageBgInput.value = ""; }
-    });
-  }
-  refreshBg();
 
-  /* --- 导出素材：把本机预览的上传图片写成 assets/ 下的文件并重写 site-config.js --- */
-  function dataUrlToBlob(dataUrl){
-    const parts = dataUrl.split(",");
-    const mime = (parts[0].match(/data:([^;]+)/) || [])[1] || "image/jpeg";
-    const bin = atob(parts[1] || "");
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return { blob: new Blob([bytes], { type: mime }), mime };
+  /* --- 方式 B：本机 local_admin.py 的 /api/upload --- */
+  async function apiUpload(slot, file){
+    const fd = new FormData();
+    fd.append("slot", slot);
+    fd.append("file", file);
+    const res = await fetch("/api/upload", { method: "POST", body: fd });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || "上传失败，请重试");
+    return data;
   }
-  function mimeToExt(mime){
-    if (/png/i.test(mime)) return "png";
-    if (/webp/i.test(mime)) return "webp";
-    if (/gif/i.test(mime)) return "gif";
-    return "jpg";
+  async function apiReset(slot){
+    const fd = new FormData();
+    fd.append("slot", slot);
+    const res = await fetch("/api/reset", { method: "POST", body: fd });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || "恢复失败，请重试");
+    return data;
   }
-  function triggerDownload(blob, name){
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-  }
-  function buildExportPayload(){
-    const entries = [["avatar", AVATAR_KEY], ["cover", COVER_KEY], ["bg", BG_KEY]];
-    const files = [];
-    const config = { avatar: "", cover: "", bg: "" };
-    entries.forEach(([name, key]) => {
-      const local = readLocal(key);
-      if (local && local.indexOf("data:") === 0){
-        const parsed = dataUrlToBlob(local);
-        const ext = mimeToExt(parsed.mime);
-        config[name] = "assets/" + name + "." + ext;
-        files.push({ name: name + "." + ext, blob: parsed.blob });
-      } else if (SITE_ASSETS[name]){
-        config[name] = SITE_ASSETS[name];
-      }
-    });
-    const cfg =
-      "/* 站点素材配置（由页面「导出素材到 assets/」自动生成）\n" +
-      "   avatar / cover / bg 分别对应：头像、侧栏横幅、整页背景；留空使用默认样式。 */\n" +
-      "window.SITE_ASSETS = " + JSON.stringify(config, null, 2) + ";\n";
-    return { files, config, cfg };
-  }
-  const exportBtn = document.getElementById("exportAssetsBtn");
-  if (exportBtn && ADMIN){
-    exportBtn.addEventListener("click", async () => {
-      const payload = buildExportPayload();
-      if (!payload.files.length && !payload.config.avatar && !payload.config.cover && !payload.config.bg){
-        showToast("还没有上传任何素材");
-        return;
-      }
-      let saved = false;
-      if (typeof window.showDirectoryPicker === "function"){
-        try {
-          const dir = await window.showDirectoryPicker({ mode: "readwrite", id: "jintong-assets" });
-          if (dir.name.toLowerCase() !== "assets"){
-            showToast("请选择项目里的 assets 文件夹");
-            return;
-          }
-          for (const f of payload.files){
-            const fh = await dir.getFileHandle(f.name, { create: true });
-            const w = await fh.createWritable();
-            await w.write(f.blob); await w.close();
-          }
-          const ch = await dir.getFileHandle("site-config.js", { create: true });
-          const cw = await ch.createWritable();
-          await cw.write(payload.cfg); await cw.close();
-          saved = true;
-          showToast("已写入 assets/，提交并推送后访客可见");
-        } catch(err){
-          if (err && err.name === "AbortError") return;
+  function bindUpload(inputId, slot){
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    input.addEventListener("change", async (e) => {
+      if (!CAN_UPLOAD){ input.value = ""; return; }
+      const file = input.files && input.files[0];
+      if (!file) return;
+      // showDirectoryPicker 必须在用户手势内同步调用，不能放到任何 await 之后
+      let dirPromise = null;
+      if (MODE === "file" && !dirHandle) dirPromise = pickAssetsDir().then(h => ({h}), err => ({err}));
+      try {
+        if (MODE === "file"){
+          const res = dirPromise ? await dirPromise : {h: dirHandle};
+          if (res.err) throw res.err;
+          const data = await fileUpload(slot, file, res.h || null);
+          applyAsset(slot, data.path, data.preview);
+        } else {
+          const data = await apiUpload(slot, file);
+          applyAsset(slot, data.path);
         }
-      }
-      if (!saved){
-        payload.files.forEach(f => triggerDownload(f.blob, f.name));
-        triggerDownload(new Blob([payload.cfg], { type: "text/javascript;charset=utf-8" }), "site-config.js");
-        showToast("已下载素材文件，请放入项目 assets/ 目录并推送");
-      }
-      SITE_ASSETS.avatar = payload.config.avatar;
-      SITE_ASSETS.cover = payload.config.cover;
-      SITE_ASSETS.bg = payload.config.bg;
+      } catch(err) { showToast(friendlyPickerError(err)); }
+      finally { input.value = ""; }
     });
   }
+  bindUpload("avatarInput", "avatar");
+  bindUpload("coverInput", "cover");
+  bindUpload("pageBgInput", "bg");
+  const pickAssetsBtn = document.querySelector(".js-pick-assets");
+  if (pickAssetsBtn){
+    pickAssetsBtn.addEventListener("click", async () => {
+      try {
+        const h = await pickAssetsDir();
+        pickAssetsBtn.textContent = "已连接 assets 文件夹 ✓";
+        showToast("已授权 " + h.name + " 文件夹，现在可直接上传");
+      } catch(err) { showToast(friendlyPickerError(err)); }
+    });
+  }
+  refreshAll();
+
+  /* 仅本机开启上传：file:// + #admin，或本机 local_admin.py 的 /api/ping；线上任何地址都不开启 */
+  if (LOCAL_FILE){
+    let sticky = false;
+    try { sticky = sessionStorage.getItem("jt-file-admin") === "1"; } catch(e){}
+    if (HASH_ADMIN || sticky){
+      try { sessionStorage.setItem("jt-file-admin", "1"); } catch(e){}
+      restoreDirHandle().then(() => enableAdmin("file"));
+    }
+  } else if (LOCAL_HOST){
+    fetch("/api/ping", { cache: "no-store" })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (d && d.ok && d.local) enableAdmin("server");
+      })
+      .catch(() => {});
+  }
+
+  window.__jtAssetOps = {
+    friendlyErr: friendlyPickerError,
+    doReset: async function(slot){
+      if (!CAN_UPLOAD) return;
+      if (MODE === "file"){
+        await fileReset(slot);
+        applyAsset(slot, "");
+      } else {
+        await apiReset(slot);
+        applyAsset(slot, "");
+      }
+    },
+    exitAdmin: function(){
+      try { sessionStorage.removeItem("jt-file-admin"); } catch(e){}
+      dirHandle = null;
+      location.hash = "#home";
+      location.reload();
+    }
+  };
 
   /* --- 侧栏统计与首页统计同步 --- */
   function syncSideStats(){
@@ -569,7 +676,7 @@ loadData();
       const notes = nRes.ok ? await nRes.json() : [];
       const projects = pRes.ok ? await pRes.json() : [];
       searchIndex = [
-        ...notes.map(n => ({ kind:"note", id:n.id, title:n.title, date:n.date||"", desc:n.excerpt||"", tags:n.tags||[], content:n.content||"" })),
+        ...notes.map(n => ({ kind:"note", id:n.id, title:n.title, date:n.date||"", desc:n.excerpt||"", tags:n.tags||[], cover:n.cover||"", content:n.content||"" })),
         ...projects.map(p => ({ kind:"project", id:p.url||"#", title:p.name, desc:p.desc||"", tags:p.tags||[], content:"" }))
       ];
     }catch(e){ searchIndex = []; }
@@ -644,7 +751,7 @@ loadData();
   });
   ensureSearchIndex();
 
-  /* --- 侧栏：推荐文章 + 笔记页动态标签云（数据取自 notes-data.json） --- */
+  /* --- 侧栏：最新文章 + 笔记页动态标签云（数据取自 notes-data.json） --- */
   const recBox = document.getElementById("sideRecommend");
   const notesCloud = document.getElementById("notesCloud");
   const REC_STYLES = [
@@ -653,12 +760,45 @@ loadData();
     ["linear-gradient(135deg,#f0b27a,#d97b4f)","🚀"],
     ["linear-gradient(135deg,#8ecae6,#4a90b8)","🐳"],
     ["linear-gradient(135deg,#e6a8bd,#b86286)","🧭"],
-    ["linear-gradient(135deg,#a8d8c9,#5f9f8e)","🧩"]
+    ["linear-gradient(135deg,#a8d8c9,#5f9f8e)","🧩"],
+    ["linear-gradient(135deg,#f3c98b,#c9933f)","📚"],
+    ["linear-gradient(135deg,#9ec5f0,#5a84c4)","🧠"],
+    ["linear-gradient(135deg,#c5d98a,#87a14a)","🌱"],
+    ["linear-gradient(135deg,#e8a8a8,#c46b6b)","🛠️"]
   ];
+  /* 最新文章：默认露出 5 篇，列表可向下滚动查看，最多渲染 10 篇，超出以省略号收尾 */
+  const REC_VISIBLE = 5, REC_MAX = 10;
+  function syncRecScroll(){
+    if (!recBox || !recBox.offsetParent) return;
+    const items = recBox.querySelectorAll(".rec-item");
+    if (!items.length) return;
+    if (items.length <= REC_VISIBLE){
+      if (recBox.style.maxHeight !== "none") recBox.style.maxHeight = "none";
+      recBox.classList.remove("is-scrollable");
+      return;
+    }
+    const first = items[0], fifth = items[REC_VISIBLE - 1];
+    const h = Math.ceil(fifth.offsetTop - first.offsetTop + fifth.offsetHeight);
+    if (h > 0){
+      const target = h + "px";
+      if (recBox.style.maxHeight !== target) recBox.style.maxHeight = target;
+      recBox.classList.add("is-scrollable");
+    }
+  }
+  if (recBox){
+    if (window.ResizeObserver){
+      let roRaf = 0;
+      new ResizeObserver(() => {
+        cancelAnimationFrame(roRaf);
+        roRaf = requestAnimationFrame(syncRecScroll);
+      }).observe(recBox.parentElement || recBox);
+    }
+    window.addEventListener("resize", syncRecScroll, { passive:true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncRecScroll).catch(() => {});
+  }
   const CLOUD_COLORS = ["rgba(70,135,215,.88)","rgba(56,168,105,.88)","rgba(158,88,196,.86)","rgba(224,86,146,.86)","rgba(232,138,42,.9)","rgba(226,198,48,.9)","rgba(118,170,58,.88)","rgba(80,186,180,.88)","rgba(198,78,82,.86)","rgba(102,108,198,.88)","rgba(214,112,56,.88)","rgba(128,152,72,.88)"];
   // 错落位置：x%、y px，覆盖较宽区域，形成密集重叠的标签云
   const CLOUD_POS = [[3,4],[40,26],[66,48],[6,70],[44,92],[68,114],[3,136],[38,158],[64,180],[10,202],[44,220],[70,232],[4,244],[36,250],[62,258],[12,268],[46,274],[68,282],[6,290],[40,296]];
-  const FALLBACK_TAGS = ["AI","Agent","DevOps","Docker","LLM","MES","Python","RAG","全栈","复盘","数据库"];
   // 生成标签云的 HTML（全部标签，动态错落 + 飘叶）
   function buildCloudHTML(tags){
     const leaves = [0,1,2,3].map(i =>
@@ -682,36 +822,59 @@ loadData();
     }).join("");
     return leaves + pills;
   }
-  function renderCloudFallback(){
-    const html = buildCloudHTML(FALLBACK_TAGS);
-    if (notesCloud && !notesCloud.children.length) notesCloud.innerHTML = html;
-  }
-  renderCloudFallback();
   async function renderSideExtras(){
-    const idx = await ensureSearchIndex();
-    const notes = (idx || []).filter(it => it.kind === "note");
-    if (!notes.length) return;
+    let notes = [];
+    if (typeof NOTES !== "undefined" && Array.isArray(NOTES) && NOTES.length){
+      notes = NOTES.map(n => ({ id:n.id, title:n.title, date:n.date||"", tags:n.tags||[], cover:n.cover||"" }));
+    } else {
+      const idx = await ensureSearchIndex();
+      notes = (idx || []).filter(it => it.kind === "note");
+    }
+    const cloudCard = notesCloud ? notesCloud.closest(".notes-cloud") : null;
+    if (!notes.length){
+      if (recBox){ recBox.innerHTML = ""; recBox.style.maxHeight = "none"; recBox.classList.remove("is-scrollable"); }
+      if (notesCloud) notesCloud.innerHTML = "";
+      if (cloudCard) cloudCard.hidden = true;
+      return;
+    }
     if (recBox){
-      recBox.innerHTML = notes.slice(0,3).map((n,i) => {
+      const allNotes = notes.slice().sort((a,b) => String(b.date || "").localeCompare(String(a.date || "")));
+      const latest = allNotes.slice(0, REC_MAX);
+      const html = latest.map((n,i) => {
         const style = REC_STYLES[i % REC_STYLES.length];
+        const cover = String(n.cover || "").trim();
         const d = String(n.date || "").slice(0,10);
+        const thumb = cover
+          ? '<span class="rec-thumb has-img"><img class="rec-thumb-img" src="' + esc(cover) + '" alt=""></span>'
+          : '<span class="rec-thumb" style="background:' + style[0] + '">' + style[1] + '</span>';
         return '<a class="rec-item" href="#note/' + encodeURIComponent(n.id) + '" title="' + esc(n.title) + '">'
-          + '<span class="rec-thumb" style="background:' + style[0] + '">' + style[1] + '</span>'
+          + thumb
           + '<span class="rec-info"><span class="rec-title">' + esc(n.title) + '</span>'
           + '<span class="rec-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>' + esc(d) + '</span></span></a>';
-      }).join("");
+      }).join("")
+        + (allNotes.length > REC_MAX ? '<a class="rec-more" href="#notes" title="查看全部 ' + allNotes.length + ' 篇文章">…</a>' : "");
+      recBox.innerHTML = html;
+      recBox.scrollTop = 0;
+      requestAnimationFrame(syncRecScroll);
+      setTimeout(syncRecScroll, 60);
     }
     const freq = new Map();
-    notes.forEach(n => (n.tags || []).forEach(t => freq.set(t, (freq.get(t) || 0) + 1)));
-    // 显示全部标签（不截断），按使用频次排序
+    notes.forEach(n => asArray(n.tags).forEach(t => freq.set(t, (freq.get(t) || 0) + 1)));
+    // 标签云完全由实际文章的 tags 生成：没有文章/标签就不显示任何标签
     const tags = [...freq.entries()]
       .sort((a,b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), "zh"))
       .map(([name,count]) => ({ name, count }));
-    if (tags.length){
-      const html = buildCloudHTML(tags);
-      if (notesCloud) notesCloud.innerHTML = html;
+    if (notesCloud){
+      if (tags.length){
+        notesCloud.innerHTML = buildCloudHTML(tags);
+        if (cloudCard) cloudCard.hidden = false;
+      } else {
+        notesCloud.innerHTML = "";
+        if (cloudCard) cloudCard.hidden = true;
+      }
     }
   }
+  window.renderSideExtras = renderSideExtras;
   renderSideExtras();
   [notesCloud].forEach(box => {
     if (!box) return;
@@ -790,23 +953,21 @@ loadData();
   document.addEventListener("click", (e) => {
     const resetBtn = e.target.closest(".js-avatar-reset");
     if (resetBtn){
-      try { localStorage.removeItem(AVATAR_KEY); } catch(err) {}
-      refreshAvatar();
-      showToast("已恢复站点头像");
+      if (window.__jtAssetOps) window.__jtAssetOps.doReset("avatar").catch(err => showToast(window.__jtAssetOps.friendlyErr(err)));
       return;
     }
     const coverResetBtn = e.target.closest(".js-cover-reset");
     if (coverResetBtn){
-      try { localStorage.removeItem(COVER_KEY); } catch(err) {}
-      refreshCover();
-      showToast("已恢复站点横幅");
+      if (window.__jtAssetOps) window.__jtAssetOps.doReset("cover").catch(err => showToast(window.__jtAssetOps.friendlyErr(err)));
       return;
     }
     const bgResetBtn = e.target.closest(".js-bg-reset");
     if (bgResetBtn){
-      try { localStorage.removeItem(BG_KEY); } catch(err) {}
-      refreshBg();
-      showToast("已恢复站点页面背景");
+      if (window.__jtAssetOps) window.__jtAssetOps.doReset("bg").catch(err => showToast(window.__jtAssetOps.friendlyErr(err)));
+      return;
+    }
+    if (e.target.closest(".js-exit-admin")){
+      if (window.__jtAssetOps) window.__jtAssetOps.exitAdmin();
       return;
     }
     const copyBtn = e.target.closest(".copy-btn[data-copy]");
