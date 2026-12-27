@@ -4,6 +4,7 @@ date: 2026-04-02
 minutes: 8
 tags: [DevOps, Docker]
 excerpt: Dockerfile 编写、镜像瘦身与 Compose 编排的实操笔记。
+cover: images/docker.png
 ---
 
 Docker 的核心价值是环境一致性：镜像把代码、依赖、运行时一起打包，本地和线上跑的是同一个东西。Dockerfile 是镜像的构建说明书，推荐用多阶段构建，把编译环境和运行环境分开。

@@ -303,10 +303,10 @@ body::before{
   position:fixed;inset:0;z-index:0;pointer-events:none;
   background-size:cover;background-position:center;background-repeat:no-repeat;
 }
-/* 可读性蒙层只覆盖正文与页脚，顶栏与波浪保持原图色彩 */
+/* 轻蒙层只覆盖正文与页脚：背景图片 / GIF 充分透出，文字由卡片与轻蒙层保证可读 */
 main::before,footer::before{
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:color-mix(in srgb,var(--paper) 72%,transparent);
+  background:color-mix(in srgb,var(--paper) 32%,transparent);
 }
 main,footer{position:relative;z-index:1}
 .site-nav{
@@ -325,7 +325,8 @@ main,footer{position:relative;z-index:1}
 /* ===== 左侧固定侧栏（参考图 1，统计卡参考图 2/3） ===== */
 .sidebar{
   position:fixed;left:0;top:0;bottom:0;width:var(--side-w);z-index:70;
-  background:linear-gradient(90deg,var(--card) 0%,var(--card) calc(100% - 18px),color-mix(in srgb,var(--card) 86%,transparent) 100%);
+  background:color-mix(in srgb,var(--card) 56%,transparent);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   padding:0 18px 20px;display:flex;flex-direction:column;overflow-y:auto;
   box-shadow:8px 0 30px rgba(36,33,26,.055);
   transition:transform .32s cubic-bezier(.4,0,.2,1),opacity .28s ease;
@@ -434,10 +435,47 @@ body.resizing{user-select:none;cursor:col-resize!important}
 .side-name{margin:0;font-family:var(--serif);font-size:1.18rem;font-weight:900;color:var(--ink)}
 .side-bio{margin:0;font-size:.78rem;color:var(--ink-2);line-height:1.55;max-width:180px}
 
-/* 统计卡（参考图 2/3） */
+/* 统计卡（流光动态边框 + 云雾柔光） */
+@property --stats-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes stats-border-spin{to{--stats-angle:360deg}}
+@keyframes stats-mist-drift{
+  0%{transform:translate3d(-4px,0,0) scale(1);opacity:.45}
+  50%{transform:translate3d(4px,-2px,0) scale(1.05);opacity:.72}
+  100%{transform:translate3d(-2px,2px,0) scale(1);opacity:.45}
+}
 .side-stats{
+  position:relative;isolation:isolate;
   display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:18px 0 20px;
-  padding:12px 6px;border:1px solid var(--line);border-radius:10px;background:var(--paper);
+  padding:12px 6px;border:1px solid var(--line);border-radius:11px;
+  background:color-mix(in srgb,var(--paper) 74%,transparent);
+}
+/* 旋转流光描边 */
+.side-stats::before{
+  content:"";position:absolute;inset:-1px;border-radius:12px;padding:1.5px;
+  pointer-events:none;z-index:2;
+  background:conic-gradient(from var(--stats-angle),
+    transparent 0deg,
+    color-mix(in srgb,var(--gold) 80%,transparent) 55deg,
+    color-mix(in srgb,var(--paper) 88%,transparent) 95deg,
+    color-mix(in srgb,var(--seal) 68%,transparent) 150deg,
+    transparent 215deg,
+    color-mix(in srgb,var(--gold) 50%,transparent) 300deg,
+    transparent 360deg);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:stats-border-spin 8s linear infinite;
+}
+/* 云雾漂移柔光 */
+.side-stats::after{
+  content:"";position:absolute;inset:-8px;border-radius:18px;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at 18% 50%,color-mix(in srgb,var(--gold) 46%,transparent),transparent 58%),
+             radial-gradient(ellipse at 82% 50%,color-mix(in srgb,var(--seal) 42%,transparent),transparent 58%),
+             radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--paper) 65%,transparent),transparent 65%);
+  filter:blur(11px);
+  animation:stats-mist-drift 7s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion:reduce){
+  .side-stats::before,.side-stats::after{animation:none}
 }
 .side-stats a{
   display:flex;flex-direction:column;align-items:center;gap:2px;
@@ -455,7 +493,7 @@ body.resizing{user-select:none;cursor:col-resize!important}
 .side-stats strong{font-family:var(--serif);font-size:1.12rem;color:var(--ink);line-height:1.2;transition:color .16s}
 
 /* ===== 侧栏模块通用卡头 ===== */
-.side-block{margin:20px 0 0;padding:14px 12px 12px;border:1px solid var(--line);border-radius:11px;background:var(--paper)}
+.side-block{margin:20px 0 0;padding:14px 12px 12px;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--paper) 72%,transparent)}
 .side-block-head{display:flex;align-items:center;gap:7px;margin:0 0 11px;font-family:var(--serif);font-size:.9rem;font-weight:800;color:var(--ink)}
 .side-block-head svg{width:15px;height:15px;flex:none;color:var(--seal)}
 .side-block-head .side-block-more{margin-left:auto;font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;color:var(--gold-deep);text-decoration:none}
@@ -870,6 +908,8 @@ html[data-theme="dark"] .card:hover{box-shadow:0 12px 28px rgba(0,0,0,.42)}
   display:inline-flex;align-items:center;justify-content:center;
 }
 .contact-mark{font-size:.95rem}
+.contact-mark svg{width:18px;height:18px;display:block}
+.contact-menu-item .contact-mark svg{width:15px;height:15px}
 .contact-info{display:flex;flex-direction:column;min-width:0;line-height:1.45}
 .contact-info strong{font-size:.9rem;color:var(--ink)}
 .contact-info span,.contact-info a{font-size:.86rem;color:var(--ink-2);word-break:break-all}
@@ -1069,8 +1109,41 @@ body:not(.admin-mode) .note-admin{display:none!important}
 @media (max-width:980px){.asset-admin{display:none!important}}
 
 /* ============================================================
-   文章详情页加宽阅读区：左右更舒展，一行显示更多内容
+   文章详情页：独立卡片框内展示正文，背景透出但仍清晰可读
    ============================================================ */
 #view-note .wrap{max-width:1280px}
-#view-note .note-reader{max-width:1200px;padding:52px 0 88px}
+#view-note .note-reader{
+  max-width:1200px;margin:28px auto 60px;padding:36px 46px 52px;
+  background:color-mix(in srgb,var(--card) 92%,transparent);
+  border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 16px 44px rgba(36,33,26,.12);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+html[data-theme="dark"] #view-note .note-reader{
+  background:color-mix(in srgb,var(--card) 88%,transparent);
+  box-shadow:0 16px 44px rgba(0,0,0,.45);
+}
 #view-note .note-body p{line-height:1.9}
+
+/* 背景透出较多时，首页概览与按钮用半透明卡片底保证文字清晰 */
+#view-home .hero-main{
+  padding:24px 28px;border:1px solid var(--line);border-radius:16px;
+  background:color-mix(in srgb,var(--card) 78%,transparent);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+}
+.btn.ghost{background:color-mix(in srgb,var(--card) 76%,transparent);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+
+/* 自定义头像横幅背景时，向上延伸覆盖「个人导航」区，显示同一张图的更多部分；
+   导航文字、印章与头像位置保持不变，仅加轻暗层保证白字可读 */
+.side-top{position:relative;z-index:3}
+.side-cover.has-custom{
+  margin-top:-52px;height:140px;padding-top:52px;
+  background-size:cover;background-position:center;
+}
+.side-cover.has-custom::before{
+  background:linear-gradient(180deg,rgba(0,0,0,.34) 0%,rgba(0,0,0,.34) 37%,
+    rgba(0,0,0,.04) 37%,rgba(0,0,0,.22) 100%);
+}
+.side-cover.has-custom .cover-upload{top:60px}
+body:has(.side-cover.has-custom) .side-top{border-bottom-color:transparent}
+body:has(.side-cover.has-custom) .side-brand{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.55)}

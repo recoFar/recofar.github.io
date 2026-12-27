@@ -4,6 +4,7 @@ date: 2026-08-30
 minutes: 10
 tags: [Python, 全栈]
 excerpt: 一次完整的 FastAPI 实践记录：项目结构、鉴权、文档，以及如何一步步部署上线。
+cover: images/fastapi.png
 ---
 
 FastAPI 自带 OpenAPI 文档、基于 Pydantic 的请求校验和异步支持，非常适合快速搭建 AI 应用的后端。项目建议按功能模块分包：`routers`、`schemas`、`services`、`models` 各司其职，避免所有逻辑堆在一个文件里。

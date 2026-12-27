@@ -4,6 +4,7 @@ date: 2026-09-15
 minutes: 15
 tags: [AI, Agent]
 excerpt: Agent 的本质是什么？从 ReAct 循环到工具调用，理解一个最小可用 Agent 的组成。
+cover: images/ai-agent.png
 ---
 
 Agent 可以理解为一个让大模型具备行动能力的框架：模型不再只输出文字，而是输出调用工具的指令，由程序执行后把结果反馈回来，如此循环直到任务完成。核心组件是规划、工具、记忆与执行。
