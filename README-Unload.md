@@ -195,7 +195,7 @@ git push
 
 GitHub Pages 收到推送后自动重新部署，约 1 分钟后刷新网页即可看到新笔记、新标签和新的「最新文章」排序。
 
-> **改了样式 / 前端逻辑后，必须给资源加版本号**：`index.html` 里引用的是 `css/style.css?v=2`、`js/app.js?v=2`、`assets/site-config.js?v=2`。浏览器和 GitHub Pages CDN 会缓存这些文件，只覆盖文件内容却不改 `?v=` 时，刷新后仍会加载旧版 JS/CSS（典型现象：文章数据已是新的，但 `[TOC]`、样式等旧功能没变）。每次改完 `css/`、`js/` 或 `assets/site-config.js`，把这三个 `?v=` 的数字统一 +1（如 `v=3`）再推送，即可让所有访客自动加载新版，无需手动清缓存或按 Ctrl+F5。
+> **改了样式 / 前端逻辑后，必须给资源加版本号**：`index.html` 里引用的是 `css/style.css?v=3`、`js/app.js?v=3`、`assets/site-config.js?v=3`。浏览器和 GitHub Pages CDN 会缓存这些文件，只覆盖文件内容却不改 `?v=` 时，刷新后仍会加载旧版 JS/CSS（典型现象：文章数据已是新的，但 `[TOC]`、样式等旧功能没变）。每次改完 `css/`、`js/` 或 `assets/site-config.js`，把这三个 `?v=` 的数字统一 +1（如 `v=4`）再推送，即可让所有访客自动加载新版，无需手动清缓存或按 Ctrl+F5。
 
 - **修改文章**：直接改对应 `.md` → `python build_notes.py` → 推送。
 - **删除文章**：删除对应 `.md` → `python build_notes.py` → 推送（无用图片也一并删掉更干净）。

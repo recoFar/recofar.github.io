@@ -1114,8 +1114,9 @@ loadData();
   try {
     const saved = parseInt(localStorage.getItem(KEY), 10);
     if (saved >= MIN && saved <= MAX) setWidth(saved);
-    if (localStorage.getItem(CKEY) === "1") setCollapsed(true);
   } catch(e){}
+  /* 每次打开页面默认只展示主内容，侧栏收起；点击菱形按钮才展开（不记忆上次展开状态） */
+  setCollapsed(true);
 
   /* 菱形按钮：点击切换收起/展开，阻止冒泡以免触发竖线拖拽 */
   if (toggleBtn){
