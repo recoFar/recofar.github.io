@@ -197,7 +197,7 @@ function showDataError(err){
   const banner = $("#dataBanner");
   banner.classList.add("show");
   banner.innerHTML =
-    "笔记/项目数据加载失败（" + escapeHtml(String(err && err.message || err)) +
+    "文章/项目数据加载失败（" + escapeHtml(String(err && err.message || err)) +
     "）。本地直接双击打开 HTML 时，浏览器会阻止页面读取数据文件。" +
     "请用本地服务器预览（<code>python -m http.server 8000</code> 后访问 localhost:8000），" +
     "或直接部署到 GitHub Pages 后访问。";
@@ -233,6 +233,87 @@ function noteCardHtml(n){
     + '<div class="card-foot tags">' + chipsHtml(n.tags) + "</div>"
     + "</a>";
 }
+/* ===== 文章页：标签图标与「资源管理器式」四种文章视图 ===== */
+const NOTES_VIEWS = ["details","large","tile"];
+const NOTES_PAGE_SIZE = { details:6, large:6, tile:9 };
+let notesView = "large";   // 进入文章主页默认用「大图标」
+let notesPage = 1;
+const TAG_ICON_MAP = {
+  "全部":"📚","AI":"🤖","Agent":"🧩","LLM":"🧠","RAG":"🔎","Docker":"🐳","DevOps":"🔧",
+  "Python":"🐍","Linux":"🐧","数据库":"🗄","MySQL":"🗄","全栈":"🌐","系统架构":"🏗",
+  "工业软件":"⚙","MES":"🏭","复盘":"🔍","容器":"📦","笔记":"📝","前端":"🎨","后端":"🛠","项目":"📁"
+};
+const TAG_FALLBACK_ICONS = ["🔖","📘","🧭","🧪","🗂","💡","🧱","🎯","📌","🧬"];
+const TAG_BG_PALETTE = [
+  "rgba(70,135,215,.18)","rgba(56,168,105,.18)","rgba(158,88,196,.16)","rgba(224,86,146,.16)",
+  "rgba(232,138,42,.18)","rgba(118,170,58,.18)","rgba(80,186,180,.18)","rgba(198,78,82,.16)"
+];
+function tagStyle(t){
+  const s = String(t || "");
+  let h = 0; for (let i=0;i<s.length;i++) h = (h*31 + s.charCodeAt(i)) >>> 0;
+  return { ico: TAG_ICON_MAP[s] || TAG_FALLBACK_ICONS[h % TAG_FALLBACK_ICONS.length],
+           bg: TAG_BG_PALETTE[h % TAG_BG_PALETTE.length] };
+}
+function noteIconHtml(n){
+  const st = tagStyle(asArray(n.tags)[0] || n.title);
+  const cover = String(n.cover || "").trim();
+  return '<span class="ne-ico" style="--ico-bg:' + st.bg + '">'
+    + (cover ? '<img src="' + escapeHtml(cover) + '" alt="" loading="lazy">' : st.ico)
+    + "</span>";
+}
+/* 从正文提取一段纯文本作为「详细信息」里的内容预览 */
+function notePreview(n, max){
+  const limit = max || 130;
+  const text = String(n.body || "")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/^\s*\[TOC\]\s*$/gim, " ")
+    .replace(/^#{1,6}\s*/gm, "")
+    .replace(/[*_`>~|]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const src = text || String(n.excerpt || "");
+  return src.length > limit ? src.slice(0, limit) + "…" : src;
+}
+function noteCoverHtml(n){
+  const st = tagStyle(asArray(n.tags)[0] || n.title);
+  const cover = String(n.cover || "").trim();
+  return '<span class="nl-cover-inner" style="--ico-bg:' + st.bg + '">'
+    + (cover ? '<img src="' + escapeHtml(cover) + '" alt="" loading="lazy">' : '<span class="nl-fallback">' + st.ico + "</span>")
+    + "</span>";
+}
+function noteEntryHtml(n, view){
+  const href = "#note/" + encodeURIComponent(n.id);
+  const title = escapeHtml(n.title), date = escapeHtml(n.date || "");
+  const excerpt = escapeHtml(n.excerpt || ""), tags = chipsHtml(n.tags);
+  /* 大图标：文章标识图（cover）+ 标题，每行 3 篇、每页 6 篇 */
+  if (view === "large")
+    return '<a class="notes-entry notes-large-card" href="' + href + '">'
+      + '<div class="nl-cover">' + noteCoverHtml(n) + "</div>"
+      + '<div class="nl-title">' + title + "</div></a>";
+  if (view === "tile")
+    return '<a class="notes-entry" href="' + href + '">' + noteIconHtml(n)
+      + '<div class="ne-body"><div class="ne-head"><span class="ne-title">' + title + '</span></div>'
+      + '<p class="ne-excerpt">' + excerpt + '</p><div class="ne-tags">' + tags + "</div>"
+      + '<span class="ne-date">' + date + "</span></div></a>";
+  /* 详细信息：独立卡片，标题 + 正文部分内容 + 日期与标签 */
+  return '<a class="notes-entry" href="' + href + '">'
+    + '<div class="ne-body"><span class="ne-title">' + title + '</span>'
+    + '<p class="ne-excerpt">' + escapeHtml(notePreview(n)) + "</p>"
+    + '<div class="ne-foot"><span class="ne-date">' + date + "</span>"
+    + (asArray(n.tags).length ? '<div class="ne-tags">' + tags + "</div>" : "")
+    + "</div></div></a>";
+}
+function applyNotesView(v){
+  notesView = NOTES_VIEWS.indexOf(v) >= 0 ? v : "large";
+  notesPage = 1;
+  document.querySelectorAll(".notes-view-btn[data-notes-view]").forEach(btn =>
+    btn.classList.toggle("active", btn.dataset.notesView === notesView));
+  const layout = document.querySelector("#view-notes .wrap.notes-layout");
+  if (layout) layout.dataset.notesView = notesView;
+  renderNotesGrid();
+}
 function projectCardHtml(p){
   return '<article class="card">'
     + "<h3>" + escapeHtml(p.name) + "</h3>"
@@ -257,17 +338,48 @@ function uniqueTags(){
 }
 function renderTags(){
   const tags = ["全部"].concat(uniqueTags());
-  $("#noteTags").innerHTML = tags.map(t =>
-    '<button type="button" class="chip' + (t===currentTag ? " active" : "") + '" data-tag="' + escapeHtml(t) + '">' + escapeHtml(t) + "</button>"
-  ).join("");
+  $("#noteTags").innerHTML = tags.map(t => {
+    const st = tagStyle(t);
+    return '<button type="button" class="chip' + (t===currentTag ? " active" : "") + '" data-tag="' + escapeHtml(t) + '">'
+      + '<span class="tag-ico" style="--ico-bg:' + st.bg + '">' + st.ico + "</span>"
+      + '<span class="tag-label">' + escapeHtml(t) + "</span></button>";
+  }).join("");
   $("#notesCount").textContent = NOTES.length;
+  const ov = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  const sorted = sortedNotes();
+  ov("ovNotes", NOTES.length);
+  ov("ovTags", uniqueTags().length);
+  ov("ovProjects", PROJECTS.length);
+  ov("ovUpdated", (sorted[0] && sorted[0].date) || "—");
+}
+function renderNotesPager(total, totalPages){
+  const box = $("#notesPager");
+  if (!box) return;
+  if (totalPages <= 1){ box.innerHTML = ""; box.hidden = true; return; }
+  box.hidden = false;
+  let html = '<span class="np-info">共 ' + total + ' 篇 · 第 ' + notesPage + ' / ' + totalPages + ' 页</span>'
+    + '<div class="np-btns">'
+    + '<button type="button" class="np-btn" data-page="' + (notesPage - 1) + '"' + (notesPage === 1 ? " disabled" : "") + '>上一页</button>';
+  for (let p = 1; p <= totalPages; p++)
+    html += '<button type="button" class="np-btn' + (p === notesPage ? " active" : "") + '" data-page="' + p + '"' + (p === notesPage ? ' aria-current="page"' : "") + '>' + p + "</button>";
+  html += '<button type="button" class="np-btn" data-page="' + (notesPage + 1) + '"' + (notesPage === totalPages ? " disabled" : "") + '>下一页</button></div>';
+  box.innerHTML = html;
 }
 function renderNotesGrid(){
+  if (!NOTES.length) return;   // 数据尚未加载时保留占位，避免闪现「没有匹配」提示
   const list = currentTag === "全部"
     ? sortedNotes()
     : sortedNotes().filter(n => asArray(n.tags).includes(currentTag));
-  $("#notesGrid").innerHTML = list.map(noteCardHtml).join("");
+  const pageSize = NOTES_PAGE_SIZE[notesView] || 9;
+  const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+  if (notesPage > totalPages) notesPage = totalPages;
+  if (notesPage < 1) notesPage = 1;
+  const pageList = list.slice((notesPage - 1) * pageSize, notesPage * pageSize);
+  const grid = $("#notesGrid");
+  grid.dataset.notesView = notesView;
+  grid.innerHTML = pageList.map(n => noteEntryHtml(n, notesView)).join("");
   $("#notesEmpty").style.display = list.length ? "none" : "block";
+  renderNotesPager(list.length, totalPages);
 }
 function renderProjects(){
   $("#projectsGrid").innerHTML = PROJECTS.map(projectCardHtml).join("");
@@ -276,11 +388,11 @@ function renderNote(id){
   const n = NOTES.find(x => x.id === id);
   const box = $("#noteReader");
   if (!n){
-    box.innerHTML = '<a class="back-link" href="#notes">返回笔记列表</a><h1>没有找到这篇笔记</h1><p class="tagline">它可能已被删除或地址有误。</p>';
+    box.innerHTML = '<a class="back-link" href="#notes">返回文章列表</a><h1>没有找到这篇文章</h1><p class="tagline">它可能已被删除或地址有误。</p>';
     return;
   }
   box.innerHTML =
-    '<a class="back-link" href="#notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>返回笔记列表</a>'
+    '<a class="back-link" href="#notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>返回文章列表</a>'
     + "<h1>" + escapeHtml(n.title) + "</h1>"
     + '<div class="note-meta"><time>' + escapeHtml(n.date||"") + '</time><span class="dot">·</span>' + chipsHtml(n.tags) + "</div>"
     + '<div class="note-body">' + renderMarkdown(n.body) + "</div>";
@@ -295,7 +407,7 @@ function renderAll(){
 }
 
 /* ===== 路由 ===== */
-const VIEW_TITLES = { home:"首页", notes:"笔记", projects:"项目", about:"关于" };
+const VIEW_TITLES = { home:"首页", notes:"文章", projects:"项目", about:"关于" };
 function navigate(){
   const hash = location.hash || "#home";
   let viewName = "home", noteId = null;
@@ -311,8 +423,16 @@ function navigate(){
     a.classList.toggle("active", a.dataset.view === viewName || (viewName === "note" && a.dataset.view === "notes"));
   });
 
-  if (viewName === "note"){ renderNote(noteId); document.title = "笔记 · JinTong"; }
-  else { document.title = VIEW_TITLES[viewName] + " · JinTong"; }
+  if (viewName === "note"){ renderNote(noteId); document.title = "文章 · JinTong"; }
+  else {
+    document.title = VIEW_TITLES[viewName] + " · JinTong";
+    /* 回到文章主页：显示全部分类，默认大图标 */
+    if (viewName === "notes"){
+      currentTag = "全部";
+      renderTags();
+      applyNotesView("large");
+    }
+  }
 }
 
 /* ===== 深浅色模式 ===== */
@@ -339,8 +459,30 @@ $("#noteTags").addEventListener("click", (e) => {
   if (!btn) return;
   currentTag = btn.dataset.tag;
   renderTags();
-  renderNotesGrid();
+  /* 点具体标签默认切「详细信息（表格）」，点「全部」回到大图标 */
+  applyNotesView(currentTag === "全部" ? "large" : "details");
 });
+/* 文章查看方式切换：详细信息 / 大图标 / 平铺 */
+const notesViewbar = document.querySelector(".notes-viewbar");
+if (notesViewbar){
+  notesViewbar.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-notes-view]");
+    if (btn) applyNotesView(btn.dataset.notesView);
+  });
+}
+/* 分页按钮 */
+const notesPager = document.getElementById("notesPager");
+if (notesPager){
+  notesPager.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-page]");
+    if (!btn || btn.disabled) return;
+    notesPage = parseInt(btn.dataset.page, 10) || 1;
+    renderNotesGrid();
+    const grid = document.getElementById("notesGrid");
+    if (grid) grid.scrollIntoView({ behavior:"smooth", block:"start" });
+  });
+}
+applyNotesView(notesView);
 window.addEventListener("hashchange", navigate);
 /* 目录点击：只滚动到锚点，不改 hash，避免触发上面的 hash 路由 */
 document.addEventListener("click", (e) => {
@@ -828,7 +970,7 @@ loadData();
   });
   ensureSearchIndex();
 
-  /* --- 侧栏：最新文章 + 笔记页动态标签云（数据取自 notes-data.json） --- */
+  /* --- 侧栏：最新文章 + 文章页动态标签联动（数据取自 notes-data.json） --- */
   const recBox = document.getElementById("sideRecommend");
   const notesCloud = document.getElementById("notesCloud");
   const REC_STYLES = [

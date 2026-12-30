@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="JinTong 的个人博客：AI 应用开发、编程学习笔记与项目实践。">
+<meta name="description" content="JinTong 的个人博客：AI 应用开发、编程学习文章与项目实践。">
 <title>JinTong · 个人博客</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23B23A2E'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='%23F6F3EC' font-family='Georgia,serif' font-weight='bold'%3EJ%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://miaoda.feishu.cn">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
 <div class="page-bg" id="pageBg" aria-hidden="true"></div>
@@ -40,7 +40,7 @@
   </div>
 
   <div class="side-stats" aria-label="站点统计（点击跳转）">
-    <a href="#notes" title="跳转到笔记列表">
+    <a href="#notes" title="跳转到文章列表">
       <span class="stat-label"><svg class="stat-ico stat-ico--article" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h6z"/></svg>文章</span>
       <strong id="sideStatNotes">0</strong>
     </a>
@@ -56,7 +56,7 @@
 
   <nav class="nav-links" aria-label="侧栏导航">
     <a href="#home" data-view="home"><span class="nav-emoji" aria-hidden="true">🏠</span>首页</a>
-    <a href="#notes" data-view="notes"><span class="nav-emoji" aria-hidden="true">📝</span>笔记</a>
+    <a href="#notes" data-view="notes"><span class="nav-emoji" aria-hidden="true">📝</span>文章</a>
     <a href="#projects" data-view="projects"><span class="nav-emoji" aria-hidden="true">🗂️</span>项目</a>
     <a href="#home" data-scroll="contact"><span class="nav-emoji" aria-hidden="true">🔗</span>链接与联系</a>
     <a href="#about" data-view="about"><span class="nav-emoji" aria-hidden="true">💡</span>关于</a>
@@ -96,7 +96,7 @@
   <div class="nav-inner">
     <nav class="nav-links" aria-label="主导航">
       <a href="#home" data-view="home"><span class="pill-dot"></span>首页</a>
-      <a href="#notes" data-view="notes"><span class="pill-dot"></span>笔记</a>
+      <a href="#notes" data-view="notes"><span class="pill-dot"></span>文章</a>
       <a href="#projects" data-view="projects"><span class="pill-dot"></span>项目</a>
       <a href="#about" data-view="about"><span class="pill-dot"></span>关于</a>
     </nav>
@@ -176,7 +176,7 @@
       <div class="hero">
         <div class="hero-main">
           <div class="hero-meta">
-            <span><strong id="statNotes">0</strong> 篇笔记</span>
+            <span><strong id="statNotes">0</strong> 篇文章</span>
             <span class="dot">·</span>
             <span><strong id="statProjects">0</strong> 个项目</span>
             <span class="dot">·</span>
@@ -194,7 +194,7 @@
             <div class="search-results js-search-results" hidden></div>
           </div>
           <div class="hero-cta">
-            <a class="btn primary" href="#notes">浏览笔记</a>
+            <a class="btn primary" href="#notes">浏览文章</a>
             <a class="btn ghost" href="#projects">查看项目</a>
             <a class="btn ghost" href="#home" data-scroll="contact">联系与链接</a>
             <a class="btn ghost" href="https://github.com/recoFar" target="_blank" rel="noopener">
@@ -211,7 +211,7 @@
           <h2><svg class="sec-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="6" height="6" rx="1.2"/><rect x="9" y="1" width="6" height="6" rx="1.2"/><rect x="1" y="9" width="6" height="6" rx="1.2"/><rect x="9" y="9" width="6" height="6" rx="1.2"/></svg>最新</h2>
           <a class="more" href="#notes"><svg class="more-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 3 5 5-5 5M9 3l5 5-5 5"/></svg>MORE</a>
         </div>
-        <div class="card-grid" id="homeNotes"><p class="loading-hint">正在加载笔记…</p></div>
+        <div class="card-grid" id="homeNotes"><p class="loading-hint">正在加载文章…</p></div>
       </div>
 
       <div class="sec" id="homeProjectsSection">
@@ -294,25 +294,49 @@
     </div>
   </section>
 
-  <!-- ===== 视图：笔记 ===== -->
+  <!-- ===== 视图：文章 ===== -->
   <section class="view" id="view-notes">
-    <div class="wrap">
-      <div class="page-head">
-        <div class="page-head-main">
-          <h1>笔记</h1>
-          <p>学习过程中的记录与沉淀。当前共 <strong id="notesCount">0</strong> 篇。</p>
+    <div class="wrap notes-layout">
+      <!-- 左侧：标签 / 分类面板 -->
+      <aside class="notes-side">
+        <div class="notes-panel">
+          <h2 class="notes-panel-head">标签 / 分类</h2>
+          <div class="notes-tag-grid" id="noteTags"></div>
         </div>
-        <aside class="notes-cloud" aria-label="标签云">
-          <h2 class="notes-cloud-head">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V3h10z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
-            标签 <small>TAGS</small>
-          </h2>
-          <div class="notes-cloud-body" id="notesCloud"></div>
-        </aside>
+        <div class="notes-panel">
+          <h2 class="notes-panel-head">站点概览</h2>
+          <dl class="notes-overview-list">
+            <div><dt>文章</dt><dd id="ovNotes">0</dd></div>
+            <div><dt>标签</dt><dd id="ovTags">0</dd></div>
+            <div><dt>项目</dt><dd id="ovProjects">0</dd></div>
+            <div><dt>最近更新</dt><dd id="ovUpdated">—</dd></div>
+          </dl>
+        </div>
+      </aside>
+
+      <!-- 右侧：文章区（可切换查看方式） -->
+      <div class="notes-main">
+        <div class="notes-toolbar">
+          <div class="notes-toolbar-info">
+            <h1>文章</h1>
+            <p>学习过程中的记录与沉淀。当前共 <strong id="notesCount">0</strong> 篇。</p>
+          </div>
+          <div class="notes-viewbar" role="group" aria-label="文章查看方式">
+            <button type="button" class="notes-view-btn" data-notes-view="details" title="详细信息（表格）" aria-label="详细信息（表格）">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>详细信息</span>
+            </button>
+            <button type="button" class="notes-view-btn" data-notes-view="large" title="大图标" aria-label="大图标">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="7" rx="1"/><path d="M7 18h6"/></svg><span>大图标</span>
+            </button>
+            <button type="button" class="notes-view-btn" data-notes-view="tile" title="平铺" aria-label="平铺">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="3" y="13" width="7" height="7" rx="1"/><path d="M13 6h8M13 9h5M13 15h8M13 18h5"/></svg><span>平铺</span>
+            </button>
+          </div>
+        </div>
+        <div class="notes-list" id="notesGrid"><p class="loading-hint">正在加载文章…</p></div>
+        <p class="tag-filter-empty" id="notesEmpty" style="display:none">没有匹配该标签的文章。</p>
+        <div class="notes-pager" id="notesPager" aria-label="文章分页" hidden></div>
       </div>
-      <div class="tagbar" id="noteTags"></div>
-      <div class="card-grid" id="notesGrid"><p class="loading-hint">正在加载笔记…</p></div>
-      <p class="tag-filter-empty" id="notesEmpty" style="display:none">没有匹配该标签的笔记。</p>
     </div>
   </section>
 
@@ -381,7 +405,7 @@
     </div>
   </section>
 
-  <!-- ===== 视图：笔记详情 ===== -->
+  <!-- ===== 视图：文章详情 ===== -->
   <section class="view" id="view-note">
     <div class="wrap">
       <article class="note-reader" id="noteReader"></article>
@@ -394,7 +418,7 @@
     <div class="foot-brand">JinTong <span class="foot-dot">·</span> 个人博客</div>
     <div class="foot-links">
       <a href="#home">首页</a>
-      <a href="#notes">笔记</a>
+      <a href="#notes">文章</a>
       <a href="#projects">项目</a>
       <a href="#about">关于</a>
       <a href="#home" data-scroll="contact">联系</a>
@@ -450,7 +474,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/lib/marked.umd.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js'"></script>
 <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/highlight.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js'"></script>
-<script src="assets/site-config.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
+<script src="assets/site-config.js?v=11"></script>
+<script src="js/app.js?v=11"></script>
 </body>
 </html>
